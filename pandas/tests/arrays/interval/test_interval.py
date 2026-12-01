@@ -461,3 +461,9 @@ def test_mid_no_overflow_ea(dtype, left, right, mid, mid_dtype):
         pd.array(left, dtype=dtype), pd.array(right, dtype=dtype)
     )
     tm.assert_index_equal(arr.mid, pd.Index(pd.array(mid, dtype=mid_dtype)))
+
+
+def test_pickle_round_trip(closed, temp_file):
+    arr = IntervalArray.from_breaks([0, 1, 3], closed=closed)
+    result = tm.round_trip_pickle(arr, temp_file)
+    tm.assert_interval_array_equal(result, arr)

@@ -1,3 +1,4 @@
+# cython: auto_pickle=False
 import numbers
 from operator import (
     le,
@@ -44,6 +45,8 @@ from pandas._libs.tslibs.util cimport (
 VALID_CLOSED = frozenset(["left", "right", "both", "neither"])
 
 
+# IntervalArray pickles through the generated methods of this base class
+@cython.auto_pickle(True)
 cdef class IntervalMixin:
 
     @property
