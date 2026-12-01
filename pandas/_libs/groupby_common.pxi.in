@@ -1,0 +1,136 @@
+"""
+Fused types and helpers shared by the groupby extension modules
+
+WARNING: DO NOT edit .pxi FILE directly, .pxi is generated from .pxi.in
+"""
+
+ctypedef fused int64float_t:
+    int64_t
+    uint64_t
+    float32_t
+    float64_t
+
+
+ctypedef fused mean_t:
+    float64_t
+    float32_t
+    complex64_t
+    complex128_t
+
+
+ctypedef fused sum_t:
+    mean_t
+    int64_t
+    uint64_t
+    object
+
+
+cdef bint _treat_as_na(numeric_object_complex_t val,
+                       bint is_datetimelike) noexcept nogil:
+    if numeric_object_complex_t is object:
+        with gil:
+            return checknull(val)
+
+    elif numeric_object_complex_t is int64_t:
+        return is_datetimelike and val == NPY_NAT
+    elif (
+        numeric_object_complex_t is float32_t
+        or numeric_object_complex_t is float64_t
+        or numeric_object_complex_t is complex64_t
+        or numeric_object_complex_t is complex128_t
+    ):
+        return val != val
+    else:
+        # non-datetimelike integer
+        return False
+
+
+cdef numeric_object_t _get_min_or_max(
+    numeric_object_t val,
+    bint compute_max,
+    bint is_datetimelike,
+):
+    """
+    Find either the min or the max supported by numeric_object_t; 'val' is a
+    placeholder to effectively make numeric_object_t an argument.
+    """
+    return get_rank_nan_fill_val(
+        not compute_max,
+        val=val,
+        is_datetimelike=is_datetimelike,
+    )
+
+
+cdef numeric_t _get_na_val(numeric_t val, bint is_datetimelike):
+    cdef:
+        numeric_t na_val
+
+    if numeric_t == float32_t or numeric_t == float64_t:
+        na_val = NaN
+    elif numeric_t is int64_t and is_datetimelike:
+        na_val = NPY_NAT
+    else:
+        # Used in case of masks
+        na_val = 0
+    return na_val
+
+
+ctypedef fused mincount_t:
+    numeric_object_t
+    complex64_t
+    complex128_t
+
+
+@cython.wraparound(False)
+@cython.boundscheck(False)
+cdef inline void _check_below_mincount(
+    mincount_t[:, ::1] out,
+    bint uses_mask,
+    uint8_t[:, ::1] result_mask,
+    Py_ssize_t ncounts,
+    Py_ssize_t K,
+    const int64_t[:, ::1] nobs,
+    int64_t min_count,
+    mincount_t[:, ::1] resx,
+) noexcept:
+    """
+    Check if the number of observations for a group is below min_count,
+    and if so set the result for that group to the appropriate NA-like value.
+    """
+    cdef:
+        Py_ssize_t i, j
+
+    with nogil(mincount_t is not object):
+        for i in range(ncounts):
+            for j in range(K):
+                if nobs[i, j] >= min_count:
+                    out[i, j] = resx[i, j]
+                else:
+                    # if we are integer dtype, not is_datetimelike, and
+                    #  not uses_mask, then getting here implies that
+                    #  counts[i] < min_count, which means we will
+                    #  be cast to float64 and masked at the end
+                    #  of WrappedCythonOp._call_cython_op. So we can safely
+                    #  set a placeholder value in out[i, j].
+                    if uses_mask:
+                        result_mask[i, j] = True
+                        # set out[i, j] to 0 to be deterministic, as
+                        #  it was initialized with np.empty. Also ensures
+                        #  we can downcast out if appropriate.
+                        out[i, j] = 0
+                    elif (
+                        mincount_t is float32_t
+                        or mincount_t is float64_t
+                        or mincount_t is complex64_t
+                        or mincount_t is complex128_t
+                    ):
+                        out[i, j] = NAN
+                    elif mincount_t is int64_t:
+                        # Per above, this is a placeholder in
+                        #  non-is_datetimelike cases.
+                        out[i, j] = NPY_NAT
+                    elif mincount_t is object:
+                        out[i, j] = None
+                    else:
+                        # placeholder, see above
+                        out[i, j] = 0

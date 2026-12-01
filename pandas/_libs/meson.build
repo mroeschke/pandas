@@ -2,6 +2,7 @@ pxi = {}
 foreach name : [
     'algos_common_helper',
     'algos_take_helper',
+    'groupby_common',
     'hashtable_class_helper',
     'hashtable_func_helper',
     'index_class_helper',
@@ -72,12 +73,18 @@ libs_sources = {
     },
     'algos_take': {'sources': ['algos_take.pyx', pxi['algos_take_helper']]},
     'arrays': {'sources': ['arrays.pyx']},
-    'groupby': {'sources': ['groupby.pyx'], 'deps': [m_dep]},
-    'groupby_cumulative': {
-        'sources': ['groupby_cumulative.pyx'],
+    'groupby': {
+        'sources': ['groupby.pyx', pxi['groupby_common']],
         'deps': [m_dep],
     },
-    'groupby_select': {'sources': ['groupby_select.pyx'], 'deps': [m_dep]},
+    'groupby_cumulative': {
+        'sources': ['groupby_cumulative.pyx', pxi['groupby_common']],
+        'deps': [m_dep],
+    },
+    'groupby_select': {
+        'sources': ['groupby_select.pyx', pxi['groupby_common']],
+        'deps': [m_dep],
+    },
     'hashing': {'sources': ['hashing.pyx']},
     'hashtable': {
         'sources': ['hashtable.pyx', pxi['hashtable_class_helper']],
