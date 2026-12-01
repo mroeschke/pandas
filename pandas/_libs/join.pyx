@@ -4,9 +4,18 @@ import numpy as np
 
 cimport numpy as cnp
 from numpy cimport (
+    float32_t,
+    float64_t,
+    int8_t,
+    int16_t,
+    int32_t,
     int64_t,
     intp_t,
     ndarray,
+    uint8_t,
+    uint16_t,
+    uint32_t,
+    uint64_t,
 )
 
 cnp.import_array()
@@ -17,6 +26,7 @@ from pandas._libs.dtypes cimport (
     numeric_object_t,
     numeric_t,
 )
+from pandas._libs.util cimport dispatch_type_num
 
 
 @cython.wraparound(False)
@@ -300,7 +310,7 @@ def ffill_indexer(const intp_t[:] indexer) -> np.ndarray:
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def left_join_indexer_unique(
+cdef _left_join_indexer_unique(
     ndarray[numeric_object_t] left,
     ndarray[numeric_object_t] right
 ):
@@ -352,7 +362,10 @@ def left_join_indexer_unique(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def left_join_indexer(ndarray[numeric_object_t] left, ndarray[numeric_object_t] right):
+cdef _left_join_indexer(
+    ndarray[numeric_object_t] left,
+    ndarray[numeric_object_t] right,
+):
     """
     Two-pass algorithm for monotonic indexes. Handles many-to-one merges.
 
@@ -465,7 +478,10 @@ def left_join_indexer(ndarray[numeric_object_t] left, ndarray[numeric_object_t] 
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def inner_join_indexer(ndarray[numeric_object_t] left, ndarray[numeric_object_t] right):
+cdef _inner_join_indexer(
+    ndarray[numeric_object_t] left,
+    ndarray[numeric_object_t] right,
+):
     """
     Two-pass algorithm for monotonic indexes. Handles many-to-one merges.
 
@@ -567,7 +583,10 @@ def inner_join_indexer(ndarray[numeric_object_t] left, ndarray[numeric_object_t]
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def outer_join_indexer(ndarray[numeric_object_t] left, ndarray[numeric_object_t] right):
+cdef _outer_join_indexer(
+    ndarray[numeric_object_t] left,
+    ndarray[numeric_object_t] right,
+):
     """
     Both left and right are monotonic increasing but not necessarily unique.
     """
@@ -723,13 +742,13 @@ from pandas._libs.khash cimport (
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def asof_join_backward_on_X_by_Y(const numeric_t[:] left_values,
-                                 const numeric_t[:] right_values,
-                                 const int64_t[:] left_by_values,
-                                 const int64_t[:] right_by_values,
-                                 bint allow_exact_matches=True,
-                                 tolerance=None,
-                                 bint use_hashtable=True):
+cdef _asof_join_backward_on_X_by_Y(const numeric_t[:] left_values,
+                                   const numeric_t[:] right_values,
+                                   const int64_t[:] left_by_values,
+                                   const int64_t[:] right_by_values,
+                                   bint allow_exact_matches=True,
+                                   tolerance=None,
+                                   bint use_hashtable=True):
 
     cdef:
         Py_ssize_t left_pos, right_pos, left_size, right_size, found_right_pos
@@ -820,13 +839,13 @@ def asof_join_backward_on_X_by_Y(const numeric_t[:] left_values,
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def asof_join_forward_on_X_by_Y(const numeric_t[:] left_values,
-                                const numeric_t[:] right_values,
-                                const int64_t[:] left_by_values,
-                                const int64_t[:] right_by_values,
-                                bint allow_exact_matches=1,
-                                tolerance=None,
-                                bint use_hashtable=True):
+cdef _asof_join_forward_on_X_by_Y(const numeric_t[:] left_values,
+                                  const numeric_t[:] right_values,
+                                  const int64_t[:] left_by_values,
+                                  const int64_t[:] right_by_values,
+                                  bint allow_exact_matches=1,
+                                  tolerance=None,
+                                  bint use_hashtable=True):
 
     cdef:
         Py_ssize_t left_pos, right_pos, left_size, right_size, found_right_pos
@@ -918,13 +937,13 @@ def asof_join_forward_on_X_by_Y(const numeric_t[:] left_values,
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def asof_join_nearest_on_X_by_Y(const numeric_t[:] left_values,
-                                const numeric_t[:] right_values,
-                                const int64_t[:] left_by_values,
-                                const int64_t[:] right_by_values,
-                                bint allow_exact_matches=True,
-                                tolerance=None,
-                                bint use_hashtable=True):
+cdef _asof_join_nearest_on_X_by_Y(const numeric_t[:] left_values,
+                                  const numeric_t[:] right_values,
+                                  const int64_t[:] left_by_values,
+                                  const int64_t[:] right_by_values,
+                                  bint allow_exact_matches=True,
+                                  tolerance=None,
+                                  bint use_hashtable=True):
 
     cdef:
         ndarray[intp_t] bli, bri, fli, fri
@@ -934,7 +953,7 @@ def asof_join_nearest_on_X_by_Y(const numeric_t[:] left_values,
         numeric_t bdiff, fdiff
 
     # search both forward and backward
-    bli, bri = asof_join_backward_on_X_by_Y(
+    bli, bri = _asof_join_backward_on_X_by_Y(
         left_values,
         right_values,
         left_by_values,
@@ -943,7 +962,7 @@ def asof_join_nearest_on_X_by_Y(const numeric_t[:] left_values,
         tolerance,
         use_hashtable
     )
-    fli, fri = asof_join_forward_on_X_by_Y(
+    fli, fri = _asof_join_forward_on_X_by_Y(
         left_values,
         right_values,
         left_by_values,
@@ -974,3 +993,400 @@ def asof_join_nearest_on_X_by_Y(const numeric_t[:] left_values,
 def _set_khash_alloc_fail_countdown(int countdown) -> int:
     # for tests: fail the khash allocation in this module that takes this to 0
     return khash_set_alloc_fail_countdown(countdown)
+
+
+def left_join_indexer_unique(
+    ndarray left,
+    ndarray right,
+):
+    cdef int kind = dispatch_type_num(left)
+    if kind == cnp.NPY_FLOAT64:
+        return _left_join_indexer_unique[float64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _left_join_indexer_unique[float32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _left_join_indexer_unique[int64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _left_join_indexer_unique[int32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _left_join_indexer_unique[int16_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _left_join_indexer_unique[int8_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _left_join_indexer_unique[uint64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _left_join_indexer_unique[uint32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _left_join_indexer_unique[uint16_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _left_join_indexer_unique[uint8_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _left_join_indexer_unique[object](
+            left, right,
+        )
+    raise TypeError("No matching signature found")
+
+
+def left_join_indexer(
+    ndarray left,
+    ndarray right,
+):
+    cdef int kind = dispatch_type_num(left)
+    if kind == cnp.NPY_FLOAT64:
+        return _left_join_indexer[float64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _left_join_indexer[float32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _left_join_indexer[int64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _left_join_indexer[int32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _left_join_indexer[int16_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _left_join_indexer[int8_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _left_join_indexer[uint64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _left_join_indexer[uint32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _left_join_indexer[uint16_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _left_join_indexer[uint8_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _left_join_indexer[object](
+            left, right,
+        )
+    raise TypeError("No matching signature found")
+
+
+def inner_join_indexer(
+    ndarray left,
+    ndarray right,
+):
+    cdef int kind = dispatch_type_num(left)
+    if kind == cnp.NPY_FLOAT64:
+        return _inner_join_indexer[float64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _inner_join_indexer[float32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _inner_join_indexer[int64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _inner_join_indexer[int32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _inner_join_indexer[int16_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _inner_join_indexer[int8_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _inner_join_indexer[uint64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _inner_join_indexer[uint32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _inner_join_indexer[uint16_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _inner_join_indexer[uint8_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _inner_join_indexer[object](
+            left, right,
+        )
+    raise TypeError("No matching signature found")
+
+
+def outer_join_indexer(
+    ndarray left,
+    ndarray right,
+):
+    cdef int kind = dispatch_type_num(left)
+    if kind == cnp.NPY_FLOAT64:
+        return _outer_join_indexer[float64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _outer_join_indexer[float32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _outer_join_indexer[int64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _outer_join_indexer[int32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _outer_join_indexer[int16_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _outer_join_indexer[int8_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _outer_join_indexer[uint64_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _outer_join_indexer[uint32_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _outer_join_indexer[uint16_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _outer_join_indexer[uint8_t](
+            left, right,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _outer_join_indexer[object](
+            left, right,
+        )
+    raise TypeError("No matching signature found")
+
+
+def asof_join_backward_on_X_by_Y(
+    ndarray left_values,
+    ndarray right_values,
+    const int64_t[:] left_by_values,
+    const int64_t[:] right_by_values,
+    bint allow_exact_matches=True,
+    tolerance=None,
+    bint use_hashtable=True,
+):
+    cdef int kind = dispatch_type_num(left_values)
+    if kind == cnp.NPY_FLOAT64:
+        return _asof_join_backward_on_X_by_Y[float64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _asof_join_backward_on_X_by_Y[float32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _asof_join_backward_on_X_by_Y[int64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _asof_join_backward_on_X_by_Y[int32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _asof_join_backward_on_X_by_Y[int16_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _asof_join_backward_on_X_by_Y[int8_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _asof_join_backward_on_X_by_Y[uint64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _asof_join_backward_on_X_by_Y[uint32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _asof_join_backward_on_X_by_Y[uint16_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _asof_join_backward_on_X_by_Y[uint8_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    raise TypeError("No matching signature found")
+
+
+def asof_join_forward_on_X_by_Y(
+    ndarray left_values,
+    ndarray right_values,
+    const int64_t[:] left_by_values,
+    const int64_t[:] right_by_values,
+    bint allow_exact_matches=1,
+    tolerance=None,
+    bint use_hashtable=True,
+):
+    cdef int kind = dispatch_type_num(left_values)
+    if kind == cnp.NPY_FLOAT64:
+        return _asof_join_forward_on_X_by_Y[float64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _asof_join_forward_on_X_by_Y[float32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _asof_join_forward_on_X_by_Y[int64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _asof_join_forward_on_X_by_Y[int32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _asof_join_forward_on_X_by_Y[int16_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _asof_join_forward_on_X_by_Y[int8_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _asof_join_forward_on_X_by_Y[uint64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _asof_join_forward_on_X_by_Y[uint32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _asof_join_forward_on_X_by_Y[uint16_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _asof_join_forward_on_X_by_Y[uint8_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    raise TypeError("No matching signature found")
+
+
+def asof_join_nearest_on_X_by_Y(
+    ndarray left_values,
+    ndarray right_values,
+    const int64_t[:] left_by_values,
+    const int64_t[:] right_by_values,
+    bint allow_exact_matches=True,
+    tolerance=None,
+    bint use_hashtable=True,
+):
+    cdef int kind = dispatch_type_num(left_values)
+    if kind == cnp.NPY_FLOAT64:
+        return _asof_join_nearest_on_X_by_Y[float64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _asof_join_nearest_on_X_by_Y[float32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _asof_join_nearest_on_X_by_Y[int64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _asof_join_nearest_on_X_by_Y[int32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _asof_join_nearest_on_X_by_Y[int16_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _asof_join_nearest_on_X_by_Y[int8_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _asof_join_nearest_on_X_by_Y[uint64_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _asof_join_nearest_on_X_by_Y[uint32_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _asof_join_nearest_on_X_by_Y[uint16_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _asof_join_nearest_on_X_by_Y[uint8_t](
+            left_values, right_values, left_by_values, right_by_values,
+            allow_exact_matches, tolerance, use_hashtable,
+        )
+    raise TypeError("No matching signature found")
