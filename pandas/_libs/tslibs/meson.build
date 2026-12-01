@@ -1,3 +1,12 @@
+# offsets is mostly Python-level class methods, which gain nothing from -O3
+offsets_c_args = []
+if cc.get_argument_syntax() == 'gcc' and get_option('optimization') in [
+    '2',
+    '3',
+]
+    offsets_c_args = ['-O1']
+endif
+
 tslibs_sources = {
     # Dict of extension name -> dict of {sources, include_dirs, and deps}
     # numpy include dir is implicitly included
@@ -8,7 +17,7 @@ tslibs_sources = {
     'fields': {'sources': ['fields.pyx']},
     'nattype': {'sources': ['nattype.pyx']},
     'np_datetime': {'sources': ['np_datetime.pyx']},
-    'offsets': {'sources': ['offsets.pyx']},
+    'offsets': {'sources': ['offsets.pyx'], 'c_args': offsets_c_args},
     'parsing': {
         'sources': ['parsing.pyx'],
         'deps': [tokenizer_dep],
@@ -28,6 +37,7 @@ foreach ext_name, ext_dict : tslibs_sources
         ext_dict.get('sources'),
         include_directories: [inc_pd],
         dependencies: ext_dict.get('deps', []),
+        c_args: ext_dict.get('c_args', []),
         subdir: 'pandas/_libs/tslibs',
         install: true,
     )

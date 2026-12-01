@@ -8254,14 +8254,16 @@ cdef datetime _shift_day(datetime other, int days):
     return localize_pydatetime(shifted, tz)
 
 
-cdef int64_t year_add_months(npy_datetimestruct dts, int64_t months) noexcept nogil:
+cdef inline int64_t year_add_months(
+    npy_datetimestruct dts, int64_t months
+) noexcept nogil:
     """
     New year number after shifting npy_datetimestruct number of months.
     """
     return dts.year + (dts.month + months - 1) // 12
 
 
-cdef int month_add_months(npy_datetimestruct dts, int64_t months) noexcept nogil:
+cdef inline int month_add_months(npy_datetimestruct dts, int64_t months) noexcept nogil:
     """
     New month number after shifting npy_datetimestruct
     number of months.
@@ -8652,7 +8654,9 @@ def shift_month(stamp: datetime, months: int, day_opt: object = None) -> datetim
     return stamp.replace(year=year, month=month, day=day)
 
 
-cdef int get_day_of_month(npy_datetimestruct* dts, _DayOpt day_opt) noexcept nogil:
+cdef inline int get_day_of_month(
+    npy_datetimestruct* dts, _DayOpt day_opt
+) noexcept nogil:
     """
     Find the day in `other`'s month that satisfies a DateOffset's is_on_offset
     policy, as described by the `day_opt` argument.
@@ -8677,7 +8681,7 @@ cdef int get_day_of_month(npy_datetimestruct* dts, _DayOpt day_opt) noexcept nog
         return get_lastbday(dts.year, dts.month)
 
 
-cpdef int64_t roll_convention(int other, int64_t n, int compare) noexcept nogil:
+cpdef inline int64_t roll_convention(int other, int64_t n, int compare) noexcept nogil:
     """
     Possibly increment or decrement the number of periods to shift
     based on rollforward/rollbackward conventions.
@@ -8741,10 +8745,10 @@ def roll_qtrday(other: datetime, n: int, month: int,
     return _roll_qtrday(&dts, n, months_since, day_opt_enum)
 
 
-cdef int64_t _roll_qtrday(npy_datetimestruct* dts,
-                          int64_t n,
-                          int months_since,
-                          _DayOpt day_opt) noexcept nogil:
+cdef inline int64_t _roll_qtrday(npy_datetimestruct* dts,
+                                 int64_t n,
+                                 int months_since,
+                                 _DayOpt day_opt) noexcept nogil:
     """
     See roll_qtrday.__doc__
     """
