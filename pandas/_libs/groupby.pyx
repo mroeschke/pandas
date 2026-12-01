@@ -56,6 +56,7 @@ from pandas._libs.dtypes cimport (
 )
 from pandas._libs.missing cimport checknull
 from pandas._libs.portable cimport checked_add
+from pandas._libs.util cimport dispatch_type_num
 
 from pandas._libs.tslibs.np_datetime import OutOfBoundsTimedelta
 
@@ -1086,7 +1087,7 @@ def group_sum(
     object initial=0,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_FLOAT64:
         _group_sum[float64_t](
             out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
@@ -1136,7 +1137,7 @@ def group_prod(
     Py_ssize_t min_count=0,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT64:
         _group_prod[int64_t](
             out, counts, values, labels, mask, result_mask, min_count, skipna,
@@ -1170,7 +1171,7 @@ def group_var(
     str name="var",
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_FLOAT32:
         _group_var[float32_t](
             out, counts, values, labels, min_count, ddof, mask, result_mask,
@@ -1196,7 +1197,7 @@ def group_mean(
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_FLOAT64:
         _group_mean[float64_t](
             out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
@@ -1230,7 +1231,7 @@ def group_ohlc(
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT64:
         _group_ohlc[int64_t](
             out, counts, values, labels, min_count, mask, result_mask,

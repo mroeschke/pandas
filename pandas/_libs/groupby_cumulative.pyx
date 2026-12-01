@@ -48,6 +48,7 @@ from pandas._libs.dtypes cimport (
     numeric_t,
 )
 from pandas._libs.missing cimport checknull
+from pandas._libs.util cimport dispatch_type_num
 
 
 cdef int64_t NPY_NAT = util.get_nat()
@@ -835,7 +836,7 @@ def group_cumprod(
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT64:
         _group_cumprod[int64_t](
             out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
@@ -866,7 +867,7 @@ def group_cumsum(
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT64:
         _group_cumsum[int64_t](
             out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
@@ -904,7 +905,7 @@ def group_quantile(
         raise ValueError(
             f"Each 'q' must be between 0 and 1. Got '{wrong}' instead"
         )
-    cdef int kind = _dispatch_kind(values)
+    cdef int kind = dispatch_type_num(values)
     if kind == cnp.NPY_INT8:
         _group_quantile[int8_t](
             out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
@@ -971,7 +972,7 @@ def group_rank(
     str na_option="keep",
     const uint8_t[:, :] mask=None,
 ) -> None:
-    cdef int kind = _dispatch_kind(values)
+    cdef int kind = dispatch_type_num(values)
     if kind == cnp.NPY_INT8:
         _group_rank[int8_t](
             out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
@@ -1041,7 +1042,7 @@ def group_cummin(
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT8:
         _group_cummin[int8_t](
             out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
@@ -1096,7 +1097,7 @@ def group_cummax(
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT8:
         _group_cummax[int8_t](
             out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,

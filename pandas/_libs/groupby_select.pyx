@@ -38,6 +38,7 @@ from pandas._libs.dtypes cimport (
     numeric_t,
 )
 from pandas._libs.missing cimport checknull
+from pandas._libs.util cimport dispatch_type_num
 
 
 cdef int64_t NPY_NAT = util.get_nat()
@@ -558,7 +559,7 @@ def group_last(
     bint is_datetimelike=False,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT8:
         _group_last[int8_t](
             out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
@@ -630,7 +631,7 @@ def group_nth(
     bint is_datetimelike=False,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT8:
         _group_nth[int8_t](
             out, counts, values, labels, mask, result_mask, min_count, rank,
@@ -702,7 +703,7 @@ def group_idxmin_idxmax(
     bint skipna=True,
     uint8_t[:, ::1] result_mask=None,
 ):
-    cdef int kind = _dispatch_kind(values)
+    cdef int kind = dispatch_type_num(values)
     if kind == cnp.NPY_INT8:
         _group_idxmin_idxmax[int8_t](
             out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
@@ -773,7 +774,7 @@ def group_max(
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT8:
         _group_max[int8_t](
             out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
@@ -839,7 +840,7 @@ def group_min(
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
 ) -> None:
-    cdef int kind = _dispatch_kind(out)
+    cdef int kind = dispatch_type_num(out)
     if kind == cnp.NPY_INT8:
         _group_min[int8_t](
             out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,

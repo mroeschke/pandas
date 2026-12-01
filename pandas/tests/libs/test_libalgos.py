@@ -60,7 +60,7 @@ class TestPadBackfill:
         old = np.array([1, 5, 10], dtype=np.int64)
         new = np.array(list(range(12)), dtype=np.int64)
 
-        filler = libalgos.backfill["int64_t"](old, new)
+        filler = libalgos.backfill(old, new)
 
         expect_filler = np.array([0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2, -1], dtype=np.intp)
         tm.assert_numpy_array_equal(filler, expect_filler)
@@ -68,7 +68,7 @@ class TestPadBackfill:
         # corner case
         old = np.array([1, 4], dtype=np.int64)
         new = np.array(list(range(5, 10)), dtype=np.int64)
-        filler = libalgos.backfill["int64_t"](old, new)
+        filler = libalgos.backfill(old, new)
 
         expect_filler = np.array([-1, -1, -1, -1, -1], dtype=np.intp)
         tm.assert_numpy_array_equal(filler, expect_filler)
@@ -77,7 +77,7 @@ class TestPadBackfill:
         old = np.array([1, 5, 10], dtype=np.int64)
         new = np.array(list(range(12)), dtype=np.int64)
 
-        filler = libalgos.pad["int64_t"](old, new)
+        filler = libalgos.pad(old, new)
 
         expect_filler = np.array([-1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2], dtype=np.intp)
         tm.assert_numpy_array_equal(filler, expect_filler)
@@ -85,7 +85,7 @@ class TestPadBackfill:
         # corner case
         old = np.array([5, 10], dtype=np.int64)
         new = np.arange(5, dtype=np.int64)
-        filler = libalgos.pad["int64_t"](old, new)
+        filler = libalgos.pad(old, new)
         expect_filler = np.array([-1, -1, -1, -1, -1], dtype=np.intp)
         tm.assert_numpy_array_equal(filler, expect_filler)
 
@@ -93,19 +93,19 @@ class TestPadBackfill:
         old = np.array([], dtype="O")
         new = np.array([datetime(2010, 12, 31)], dtype="O")
 
-        result = libalgos.pad["object"](old, new)
+        result = libalgos.pad(old, new)
         expected = np.array([-1], dtype=np.intp)
         tm.assert_numpy_array_equal(result, expected)
 
-        result = libalgos.pad["object"](new, old)
+        result = libalgos.pad(new, old)
         expected = np.array([], dtype=np.intp)
         tm.assert_numpy_array_equal(result, expected)
 
-        result = libalgos.backfill["object"](old, new)
+        result = libalgos.backfill(old, new)
         expected = np.array([-1], dtype=np.intp)
         tm.assert_numpy_array_equal(result, expected)
 
-        result = libalgos.backfill["object"](new, old)
+        result = libalgos.backfill(new, old)
         expected = np.array([], dtype=np.intp)
         tm.assert_numpy_array_equal(result, expected)
 

@@ -57,7 +57,10 @@ from pandas._libs.missing cimport (
     checknull,
     isnaobj,
 )
-from pandas._libs.util cimport get_nat
+from pandas._libs.util cimport (
+    dispatch_type_num,
+    get_nat,
+)
 
 cdef:
     float64_t NaN = <float64_t>np.nan
@@ -325,7 +328,7 @@ cdef numeric_t kth_smallest_c(numeric_t* arr,
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def kth_smallest(numeric_t[::1] arr, Py_ssize_t k) -> numeric_t:
+cdef _kth_smallest(numeric_t[::1] arr, Py_ssize_t k):
     """
     Compute the kth smallest value in arr. Note that the input
     array will be modified.
@@ -601,11 +604,11 @@ def get_fill_indexer(const uint8_t[:] mask, limit=None):
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def pad(
+cdef _pad(
     const numeric_object_t[:] old,
     const numeric_object_t[:] new,
     limit=None
-) -> ndarray:
+):
     # -> ndarray[intp_t, ndim=1]
     cdef:
         Py_ssize_t i, j, nleft, nright
@@ -664,7 +667,7 @@ def pad(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def pad_inplace(numeric_object_t[:] values, uint8_t[:] mask, limit=None):
+cdef _pad_inplace(numeric_object_t[:] values, uint8_t[:] mask, limit=None):
     cdef:
         Py_ssize_t i, N
         numeric_object_t val
@@ -697,7 +700,7 @@ def pad_inplace(numeric_object_t[:] values, uint8_t[:] mask, limit=None):
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def pad_2d_inplace(numeric_object_t[:, :] values, uint8_t[:, :] mask, limit=None):
+cdef _pad_2d_inplace(numeric_object_t[:, :] values, uint8_t[:, :] mask, limit=None):
     cdef:
         Py_ssize_t i, j, N, K
         numeric_object_t val
@@ -729,13 +732,13 @@ def pad_2d_inplace(numeric_object_t[:, :] values, uint8_t[:, :] mask, limit=None
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def scalar_fillna_inplace(
+cdef _scalar_fillna_inplace(
     numeric_object_t[:] values,
     numeric_object_t fill_val,
     uint8_t[:] mask=None,
     bint is_datetimelike=False,
     limit=None,
-) -> Py_ssize_t:
+):
     """
     Fill NA values in `values` with `fill_val` in a single pass.
 
@@ -796,11 +799,11 @@ def scalar_fillna_inplace(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def scalar_fillna_2d_inplace(
+cdef _scalar_fillna_2d_inplace(
     numeric_object_t[:, :] values,
     numeric_object_t fill_val,
     limit=None,
-) -> Py_ssize_t:
+):
     """
     Fill NA values in 2D `values` with `fill_val` in a single pass.
 
@@ -848,11 +851,11 @@ def scalar_fillna_2d_inplace(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def backfill(
+cdef _backfill(
     const numeric_object_t[:] old,
     const numeric_object_t[:] new,
     limit=None
-) -> ndarray:  # -> ndarray[intp_t, ndim=1]
+):
     """
     Backfilling logic for generating fill vector
 
@@ -933,14 +936,14 @@ def backfill(
     return indexer
 
 
-def backfill_inplace(numeric_object_t[:] values, uint8_t[:] mask, limit=None):
-    pad_inplace(values[::-1], mask[::-1], limit=limit)
+cdef _backfill_inplace(numeric_object_t[:] values, uint8_t[:] mask, limit=None):
+    _pad_inplace(values[::-1], mask[::-1], limit=limit)
 
 
-def backfill_2d_inplace(numeric_object_t[:, :] values,
-                        uint8_t[:, :] mask,
-                        limit=None):
-    pad_2d_inplace(values[:, ::-1], mask[:, ::-1], limit)
+cdef _backfill_2d_inplace(numeric_object_t[:, :] values,
+                          uint8_t[:, :] mask,
+                          limit=None):
+    _pad_2d_inplace(values[:, ::-1], mask[:, ::-1], limit)
 
 
 @cython.boundscheck(False)
@@ -1021,7 +1024,7 @@ cdef inline bint _is_monotonic_contiguous(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def is_monotonic(const numeric_object_t[:] arr, bint timelike):
+cdef _is_monotonic(const numeric_object_t[:] arr, bint timelike):
     """
     Returns
     -------
@@ -1157,7 +1160,7 @@ cdef numeric_object_t get_rank_nan_fill_val(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def rank_1d(
+cdef _rank_1d(
     ndarray[numeric_object_t, ndim=1] values,
     const intp_t[:] labels=None,
     bint is_datetimelike=False,
@@ -1472,7 +1475,7 @@ cdef void rank_sorted_1d(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def rank_2d(
+cdef _rank_2d(
     ndarray[numeric_object_t, ndim=2] in_arr,
     int axis=0,
     bint is_datetimelike=False,
@@ -2251,3 +2254,655 @@ from pandas._libs.algos_take import *
 def _set_khash_alloc_fail_countdown(int countdown) -> int:
     # for tests: fail the khash allocation in this module that takes this to 0
     return khash_set_alloc_fail_countdown(countdown)
+
+
+def kth_smallest(
+    ndarray arr,
+    Py_ssize_t k,
+):
+    cdef int kind = dispatch_type_num(arr)
+    if kind == cnp.NPY_FLOAT64:
+        return _kth_smallest[float64_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _kth_smallest[float32_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _kth_smallest[int64_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _kth_smallest[int32_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _kth_smallest[int16_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _kth_smallest[int8_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _kth_smallest[uint64_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _kth_smallest[uint32_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _kth_smallest[uint16_t](
+            arr, k,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _kth_smallest[uint8_t](
+            arr, k,
+        )
+    raise TypeError("No matching signature found")
+
+
+def pad(
+    ndarray old,
+    ndarray new,
+    limit=None,
+) -> ndarray:
+    cdef int kind = dispatch_type_num(old)
+    if kind == cnp.NPY_FLOAT64:
+        return _pad[float64_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _pad[float32_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _pad[int64_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _pad[int32_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _pad[int16_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _pad[int8_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _pad[uint64_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _pad[uint32_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _pad[uint16_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _pad[uint8_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _pad[object](
+            old, new, limit,
+        )
+    raise TypeError("No matching signature found")
+
+
+def pad_inplace(
+    ndarray values,
+    uint8_t[:] mask,
+    limit=None,
+):
+    cdef int kind = dispatch_type_num(values)
+    if kind == cnp.NPY_FLOAT64:
+        return _pad_inplace[float64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _pad_inplace[float32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _pad_inplace[int64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _pad_inplace[int32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _pad_inplace[int16_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _pad_inplace[int8_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _pad_inplace[uint64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _pad_inplace[uint32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _pad_inplace[uint16_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _pad_inplace[uint8_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _pad_inplace[object](
+            values, mask, limit,
+        )
+    raise TypeError("No matching signature found")
+
+
+def pad_2d_inplace(
+    ndarray values,
+    uint8_t[:, :] mask,
+    limit=None,
+):
+    cdef int kind = dispatch_type_num(values)
+    if kind == cnp.NPY_FLOAT64:
+        return _pad_2d_inplace[float64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _pad_2d_inplace[float32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _pad_2d_inplace[int64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _pad_2d_inplace[int32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _pad_2d_inplace[int16_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _pad_2d_inplace[int8_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _pad_2d_inplace[uint64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _pad_2d_inplace[uint32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _pad_2d_inplace[uint16_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _pad_2d_inplace[uint8_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _pad_2d_inplace[object](
+            values, mask, limit,
+        )
+    raise TypeError("No matching signature found")
+
+
+def scalar_fillna_inplace(
+    ndarray values,
+    object fill_val,
+    uint8_t[:] mask=None,
+    bint is_datetimelike=False,
+    limit=None,
+) -> Py_ssize_t:
+    cdef int kind = dispatch_type_num(values)
+    if kind == cnp.NPY_FLOAT64:
+        return _scalar_fillna_inplace[float64_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _scalar_fillna_inplace[float32_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _scalar_fillna_inplace[int64_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _scalar_fillna_inplace[int32_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _scalar_fillna_inplace[int16_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _scalar_fillna_inplace[int8_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _scalar_fillna_inplace[uint64_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _scalar_fillna_inplace[uint32_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _scalar_fillna_inplace[uint16_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _scalar_fillna_inplace[uint8_t](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _scalar_fillna_inplace[object](
+            values, fill_val, mask, is_datetimelike, limit,
+        )
+    raise TypeError("No matching signature found")
+
+
+def scalar_fillna_2d_inplace(
+    ndarray values,
+    object fill_val,
+    limit=None,
+) -> Py_ssize_t:
+    cdef int kind = dispatch_type_num(values)
+    if kind == cnp.NPY_FLOAT64:
+        return _scalar_fillna_2d_inplace[float64_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _scalar_fillna_2d_inplace[float32_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _scalar_fillna_2d_inplace[int64_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _scalar_fillna_2d_inplace[int32_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _scalar_fillna_2d_inplace[int16_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _scalar_fillna_2d_inplace[int8_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _scalar_fillna_2d_inplace[uint64_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _scalar_fillna_2d_inplace[uint32_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _scalar_fillna_2d_inplace[uint16_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _scalar_fillna_2d_inplace[uint8_t](
+            values, fill_val, limit,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _scalar_fillna_2d_inplace[object](
+            values, fill_val, limit,
+        )
+    raise TypeError("No matching signature found")
+
+
+def backfill(
+    ndarray old,
+    ndarray new,
+    limit=None,
+) -> ndarray:
+    cdef int kind = dispatch_type_num(old)
+    if kind == cnp.NPY_FLOAT64:
+        return _backfill[float64_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _backfill[float32_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _backfill[int64_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _backfill[int32_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _backfill[int16_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _backfill[int8_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _backfill[uint64_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _backfill[uint32_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _backfill[uint16_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _backfill[uint8_t](
+            old, new, limit,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _backfill[object](
+            old, new, limit,
+        )
+    raise TypeError("No matching signature found")
+
+
+def backfill_inplace(
+    ndarray values,
+    uint8_t[:] mask,
+    limit=None,
+):
+    cdef int kind = dispatch_type_num(values)
+    if kind == cnp.NPY_FLOAT64:
+        return _backfill_inplace[float64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _backfill_inplace[float32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _backfill_inplace[int64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _backfill_inplace[int32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _backfill_inplace[int16_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _backfill_inplace[int8_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _backfill_inplace[uint64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _backfill_inplace[uint32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _backfill_inplace[uint16_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _backfill_inplace[uint8_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _backfill_inplace[object](
+            values, mask, limit,
+        )
+    raise TypeError("No matching signature found")
+
+
+def backfill_2d_inplace(
+    ndarray values,
+    uint8_t[:, :] mask,
+    limit=None,
+):
+    cdef int kind = dispatch_type_num(values)
+    if kind == cnp.NPY_FLOAT64:
+        return _backfill_2d_inplace[float64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _backfill_2d_inplace[float32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _backfill_2d_inplace[int64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _backfill_2d_inplace[int32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _backfill_2d_inplace[int16_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _backfill_2d_inplace[int8_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _backfill_2d_inplace[uint64_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _backfill_2d_inplace[uint32_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _backfill_2d_inplace[uint16_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _backfill_2d_inplace[uint8_t](
+            values, mask, limit,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _backfill_2d_inplace[object](
+            values, mask, limit,
+        )
+    raise TypeError("No matching signature found")
+
+
+def is_monotonic(
+    ndarray arr,
+    bint timelike,
+):
+    cdef int kind = dispatch_type_num(arr)
+    if kind == cnp.NPY_FLOAT64:
+        return _is_monotonic[float64_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _is_monotonic[float32_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _is_monotonic[int64_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _is_monotonic[int32_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _is_monotonic[int16_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _is_monotonic[int8_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _is_monotonic[uint64_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _is_monotonic[uint32_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _is_monotonic[uint16_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _is_monotonic[uint8_t](
+            arr, timelike,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _is_monotonic[object](
+            arr, timelike,
+        )
+    raise TypeError("No matching signature found")
+
+
+def rank_1d(
+    ndarray values,
+    const intp_t[:] labels=None,
+    bint is_datetimelike=False,
+    ties_method="average",
+    bint ascending=True,
+    bint pct=False,
+    na_option="keep",
+    const uint8_t[:] mask=None,
+):
+    cdef int kind = dispatch_type_num(values)
+    if kind == cnp.NPY_FLOAT64:
+        return _rank_1d[float64_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _rank_1d[float32_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _rank_1d[int64_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _rank_1d[int32_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _rank_1d[int16_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _rank_1d[int8_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _rank_1d[uint64_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _rank_1d[uint32_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _rank_1d[uint16_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _rank_1d[uint8_t](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _rank_1d[object](
+            values, labels, is_datetimelike, ties_method, ascending, pct, na_option,
+            mask,
+        )
+    raise TypeError("No matching signature found")
+
+
+def rank_2d(
+    ndarray in_arr,
+    int axis=0,
+    bint is_datetimelike=False,
+    ties_method="average",
+    bint ascending=True,
+    na_option="keep",
+    bint pct=False,
+):
+    cdef int kind = dispatch_type_num(in_arr)
+    if kind == cnp.NPY_FLOAT64:
+        return _rank_2d[float64_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        return _rank_2d[float32_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_INT64:
+        return _rank_2d[int64_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_INT32:
+        return _rank_2d[int32_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_INT16:
+        return _rank_2d[int16_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_INT8:
+        return _rank_2d[int8_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_UINT64:
+        return _rank_2d[uint64_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_UINT32:
+        return _rank_2d[uint32_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_UINT16:
+        return _rank_2d[uint16_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_UINT8:
+        return _rank_2d[uint8_t](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        return _rank_2d[object](
+            in_arr, axis, is_datetimelike, ties_method, ascending, na_option, pct,
+        )
+    raise TypeError("No matching signature found")
