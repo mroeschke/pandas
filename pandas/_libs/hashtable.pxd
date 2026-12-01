@@ -38,142 +38,6 @@ from pandas._libs.khash cimport (
 
 # prototypes for sharing
 
-cdef class HashTable:
-    pass
-
-cdef class UInt64HashTable(HashTable):
-    cdef kh_uint64_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, uint64_t val)
-    cpdef set_item(self, uint64_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class Int64HashTable(HashTable):
-    cdef kh_int64_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, int64_t val)
-    cpdef set_item(self, int64_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class UInt32HashTable(HashTable):
-    cdef kh_uint32_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, uint32_t val)
-    cpdef set_item(self, uint32_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class Int32HashTable(HashTable):
-    cdef kh_int32_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, int32_t val)
-    cpdef set_item(self, int32_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class UInt16HashTable(HashTable):
-    cdef kh_uint16_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, uint16_t val)
-    cpdef set_item(self, uint16_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class Int16HashTable(HashTable):
-    cdef kh_int16_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, int16_t val)
-    cpdef set_item(self, int16_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class UInt8HashTable(HashTable):
-    cdef kh_uint8_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, uint8_t val)
-    cpdef set_item(self, uint8_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class Int8HashTable(HashTable):
-    cdef kh_int8_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, int8_t val)
-    cpdef set_item(self, int8_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class Float64HashTable(HashTable):
-    cdef kh_float64_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, float64_t val)
-    cpdef set_item(self, float64_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class Float32HashTable(HashTable):
-    cdef kh_float32_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, float32_t val)
-    cpdef set_item(self, float32_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class Complex64HashTable(HashTable):
-    cdef kh_complex64_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, complex64_t val)
-    cpdef set_item(self, complex64_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class Complex128HashTable(HashTable):
-    cdef kh_complex128_t *table
-    cdef Py_ssize_t na_position
-    cdef bint uses_mask
-
-    cpdef get_item(self, complex128_t val)
-    cpdef set_item(self, complex128_t key, Py_ssize_t val)
-    cpdef get_na(self)
-    cpdef set_na(self, Py_ssize_t val)
-
-cdef class PyObjectHashTable(HashTable):
-    cdef kh_pymap_t *table
-
-    cpdef get_item(self, object val)
-    cpdef set_item(self, object key, Py_ssize_t val)
-
-
-cdef class StringHashTable(HashTable):
-    cdef kh_str_t *table
-
-    cpdef get_item(self, str val)
-    cpdef set_item(self, str key, Py_ssize_t val)
-
 cdef struct Complex128VectorData:
     khcomplex128_t *data
     Py_ssize_t size, capacity
@@ -341,3 +205,208 @@ cdef class ObjectVector(Vector):
     cdef append(self, object obj)
     cpdef ndarray[object, ndim=1] to_array(self)
     cdef extend(self, ndarray[object] x)
+
+
+cdef class HashTable:
+    pass
+
+cdef class UInt64HashTable(HashTable):
+    cdef kh_uint64_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const uint64_t[:] values, UInt64Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, uint64_t val)
+    cpdef set_item(self, uint64_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class Int64HashTable(HashTable):
+    cdef kh_int64_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const int64_t[:] values, Int64Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, int64_t val)
+    cpdef set_item(self, int64_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class UInt32HashTable(HashTable):
+    cdef kh_uint32_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const uint32_t[:] values, UInt32Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, uint32_t val)
+    cpdef set_item(self, uint32_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class Int32HashTable(HashTable):
+    cdef kh_int32_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const int32_t[:] values, Int32Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, int32_t val)
+    cpdef set_item(self, int32_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class UInt16HashTable(HashTable):
+    cdef kh_uint16_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const uint16_t[:] values, UInt16Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, uint16_t val)
+    cpdef set_item(self, uint16_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class Int16HashTable(HashTable):
+    cdef kh_int16_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const int16_t[:] values, Int16Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, int16_t val)
+    cpdef set_item(self, int16_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class UInt8HashTable(HashTable):
+    cdef kh_uint8_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const uint8_t[:] values, UInt8Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, uint8_t val)
+    cpdef set_item(self, uint8_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class Int8HashTable(HashTable):
+    cdef kh_int8_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const int8_t[:] values, Int8Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, int8_t val)
+    cpdef set_item(self, int8_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class Float64HashTable(HashTable):
+    cdef kh_float64_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const float64_t[:] values, Float64Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, float64_t val)
+    cpdef set_item(self, float64_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class Float32HashTable(HashTable):
+    cdef kh_float32_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const float32_t[:] values, Float32Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, float32_t val)
+    cpdef set_item(self, float32_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class Complex64HashTable(HashTable):
+    cdef kh_complex64_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const complex64_t[:] values, Complex64Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, complex64_t val)
+    cpdef set_item(self, complex64_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class Complex128HashTable(HashTable):
+    cdef kh_complex128_t *table
+    cdef Py_ssize_t na_position
+    cdef bint uses_mask
+    cdef _unique(self, const complex128_t[:] values, Complex128Vector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 object mask=*, bint return_inverse=*,
+                 bint use_result_mask=*)
+
+    cpdef get_item(self, complex128_t val)
+    cpdef set_item(self, complex128_t key, Py_ssize_t val)
+    cpdef get_na(self)
+    cpdef set_na(self, Py_ssize_t val)
+
+cdef class PyObjectHashTable(HashTable):
+    cdef kh_pymap_t *table
+    cdef _unique(self, ndarray[object] values, ObjectVector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 bint return_inverse=*)
+
+    cpdef get_item(self, object val)
+    cpdef set_item(self, object key, Py_ssize_t val)
+
+
+cdef class StringHashTable(HashTable):
+    cdef kh_str_t *table
+    cdef _unique(self, ndarray[object] values, ObjectVector uniques,
+                 Py_ssize_t count_prior=*, Py_ssize_t na_sentinel=*,
+                 object na_value=*, bint ignore_na=*,
+                 bint return_inverse=*)
+
+    cpdef get_item(self, str val)
+    cpdef set_item(self, str key, Py_ssize_t val)
