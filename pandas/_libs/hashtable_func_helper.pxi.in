@@ -516,166 +516,81 @@ cdef get_indexer_non_unique_{{dtype}}(
 {{endfor}}
 
 
+
+{{py:
+
+# name, NPY type code
+dispatch_types = [('float64', 'FLOAT64'), ('float32', 'FLOAT32'),
+                  ('int64', 'INT64'), ('int32', 'INT32'),
+                  ('int16', 'INT16'), ('int8', 'INT8'),
+                  ('uint64', 'UINT64'), ('uint32', 'UINT32'),
+                  ('uint16', 'UINT16'), ('uint8', 'UINT8'),
+                  ('object', 'OBJECT'),
+                  ('complex128', 'COMPLEX128'), ('complex64', 'COMPLEX64')]
+
+}}
+
+
+def value_count(ndarray values, bint dropna, const uint8_t[:] mask=None):
+    cdef int kind = dispatch_type_num(values)
+    {{for name, npy in dispatch_types}}
+    if kind == cnp.NPY_{{npy}}:
+        return value_count_{{name}}(values, dropna, mask=mask)
+    {{endfor}}
+    raise TypeError(values.dtype)
+
+
+def duplicated(ndarray values, object keep="first", const uint8_t[:] mask=None):
+    cdef int kind = dispatch_type_num(values)
+    {{for name, npy in dispatch_types}}
+    if kind == cnp.NPY_{{npy}}:
+        return duplicated_{{name}}(values, keep, mask=mask)
+    {{endfor}}
+    raise TypeError(values.dtype)
+
+
+def ismember(ndarray arr, ndarray values):
+    cdef int kind = dispatch_type_num(arr)
+    {{for name, npy in dispatch_types}}
+    if kind == cnp.NPY_{{npy}}:
+        return ismember_{{name}}(arr, values)
+    {{endfor}}
+    raise TypeError(values.dtype)
+
+
+def get_indexer_non_unique(
+    ndarray values,
+    ndarray targets,
+    bint use_searchsorted,
+):
+    """
+    Return (indexer, missing) mapping each target to the positions of all
+    matching values; see IndexEngine.get_indexer_non_unique.
+
+    ObjectEngine needs the NA-matching machinery in
+    IndexEngine.get_indexer_non_unique, and khash matches complex NaNs
+    component-wise, unlike the is_matching_na semantics of the object path,
+    so object and complex values raise TypeError.
+    """
+    cdef int kind = dispatch_type_num(values)
+    {{for name, npy in dispatch_types}}
+    {{if name not in ('object', 'complex128', 'complex64')}}
+    if kind == cnp.NPY_{{npy}}:
+        return get_indexer_non_unique_{{name}}(values, targets, use_searchsorted)
+    {{endif}}
+    {{endfor}}
+    raise TypeError(values.dtype)
+
+
 ctypedef fused htfunc_t:
     numeric_object_t
     complex128_t
     complex64_t
 
 
-cpdef value_count(ndarray[htfunc_t] values, bint dropna, const uint8_t[:] mask=None):
-    if htfunc_t is object:
-        return value_count_object(values, dropna, mask=mask)
-
-    elif htfunc_t is int8_t:
-        return value_count_int8(values, dropna, mask=mask)
-    elif htfunc_t is int16_t:
-        return value_count_int16(values, dropna, mask=mask)
-    elif htfunc_t is int32_t:
-        return value_count_int32(values, dropna, mask=mask)
-    elif htfunc_t is int64_t:
-        return value_count_int64(values, dropna, mask=mask)
-
-    elif htfunc_t is uint8_t:
-        return value_count_uint8(values, dropna, mask=mask)
-    elif htfunc_t is uint16_t:
-        return value_count_uint16(values, dropna, mask=mask)
-    elif htfunc_t is uint32_t:
-        return value_count_uint32(values, dropna, mask=mask)
-    elif htfunc_t is uint64_t:
-        return value_count_uint64(values, dropna, mask=mask)
-
-    elif htfunc_t is float64_t:
-        return value_count_float64(values, dropna, mask=mask)
-    elif htfunc_t is float32_t:
-        return value_count_float32(values, dropna, mask=mask)
-
-    elif htfunc_t is complex128_t:
-        return value_count_complex128(values, dropna, mask=mask)
-    elif htfunc_t is complex64_t:
-        return value_count_complex64(values, dropna, mask=mask)
-
-    else:
-        raise TypeError(values.dtype)
-
-
-cpdef duplicated(ndarray[htfunc_t] values, object keep="first", const uint8_t[:] mask=None):
-    if htfunc_t is object:
-        return duplicated_object(values, keep, mask=mask)
-
-    elif htfunc_t is int8_t:
-        return duplicated_int8(values, keep, mask=mask)
-    elif htfunc_t is int16_t:
-        return duplicated_int16(values, keep, mask=mask)
-    elif htfunc_t is int32_t:
-        return duplicated_int32(values, keep, mask=mask)
-    elif htfunc_t is int64_t:
-        return duplicated_int64(values, keep, mask=mask)
-
-    elif htfunc_t is uint8_t:
-        return duplicated_uint8(values, keep, mask=mask)
-    elif htfunc_t is uint16_t:
-        return duplicated_uint16(values, keep, mask=mask)
-    elif htfunc_t is uint32_t:
-        return duplicated_uint32(values, keep, mask=mask)
-    elif htfunc_t is uint64_t:
-        return duplicated_uint64(values, keep, mask=mask)
-
-    elif htfunc_t is float64_t:
-        return duplicated_float64(values, keep, mask=mask)
-    elif htfunc_t is float32_t:
-        return duplicated_float32(values, keep, mask=mask)
-
-    elif htfunc_t is complex128_t:
-        return duplicated_complex128(values, keep, mask=mask)
-    elif htfunc_t is complex64_t:
-        return duplicated_complex64(values, keep, mask=mask)
-
-    else:
-        raise TypeError(values.dtype)
-
-
-cpdef ismember(ndarray[htfunc_t] arr, ndarray[htfunc_t] values):
-    if htfunc_t is object:
-        return ismember_object(arr, values)
-
-    elif htfunc_t is int8_t:
-        return ismember_int8(arr, values)
-    elif htfunc_t is int16_t:
-        return ismember_int16(arr, values)
-    elif htfunc_t is int32_t:
-        return ismember_int32(arr, values)
-    elif htfunc_t is int64_t:
-        return ismember_int64(arr, values)
-
-    elif htfunc_t is uint8_t:
-        return ismember_uint8(arr, values)
-    elif htfunc_t is uint16_t:
-        return ismember_uint16(arr, values)
-    elif htfunc_t is uint32_t:
-        return ismember_uint32(arr, values)
-    elif htfunc_t is uint64_t:
-        return ismember_uint64(arr, values)
-
-    elif htfunc_t is float64_t:
-        return ismember_float64(arr, values)
-    elif htfunc_t is float32_t:
-        return ismember_float32(arr, values)
-
-    elif htfunc_t is complex128_t:
-        return ismember_complex128(arr, values)
-    elif htfunc_t is complex64_t:
-        return ismember_complex64(arr, values)
-
-    else:
-        raise TypeError(values.dtype)
-
-
-def get_indexer_non_unique(
-    ndarray[htfunc_t] values,
-    ndarray[htfunc_t] targets,
-    bint use_searchsorted,
-):
-    """
-    Return (indexer, missing) mapping each target to the positions of all
-    matching values; see IndexEngine.get_indexer_non_unique.
-    """
-    if htfunc_t is object:
-        # ObjectEngine needs the NA-matching machinery in
-        # IndexEngine.get_indexer_non_unique
-        raise TypeError(values.dtype)
-
-    elif htfunc_t is int8_t:
-        return get_indexer_non_unique_int8(values, targets, use_searchsorted)
-    elif htfunc_t is int16_t:
-        return get_indexer_non_unique_int16(values, targets, use_searchsorted)
-    elif htfunc_t is int32_t:
-        return get_indexer_non_unique_int32(values, targets, use_searchsorted)
-    elif htfunc_t is int64_t:
-        return get_indexer_non_unique_int64(values, targets, use_searchsorted)
-
-    elif htfunc_t is uint8_t:
-        return get_indexer_non_unique_uint8(values, targets, use_searchsorted)
-    elif htfunc_t is uint16_t:
-        return get_indexer_non_unique_uint16(values, targets, use_searchsorted)
-    elif htfunc_t is uint32_t:
-        return get_indexer_non_unique_uint32(values, targets, use_searchsorted)
-    elif htfunc_t is uint64_t:
-        return get_indexer_non_unique_uint64(values, targets, use_searchsorted)
-
-    elif htfunc_t is float64_t:
-        return get_indexer_non_unique_float64(values, targets, use_searchsorted)
-    elif htfunc_t is float32_t:
-        return get_indexer_non_unique_float32(values, targets, use_searchsorted)
-
-    else:
-        # complex: khash matches complex NaNs component-wise, unlike the
-        # is_matching_na semantics of the object path
-        raise TypeError(values.dtype)
-
-
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def mode(ndarray[htfunc_t] values, bint dropna, const uint8_t[:] mask=None):
+cdef _mode(ndarray[htfunc_t] values, bint dropna, const uint8_t[:] mask):
     # TODO(cython#2485): once possible, use const htfunc_t[:]
 
     cdef:
@@ -713,3 +628,14 @@ def mode(ndarray[htfunc_t] values, bint dropna, const uint8_t[:] mask=None):
         if na_j != -1:
             res_mask[na_j] = True
     return modes[:j + 1], res_mask
+
+
+def mode(ndarray values, bint dropna, const uint8_t[:] mask=None):
+    cdef int kind = dispatch_type_num(values)
+    {{for name, npy in dispatch_types}}
+    if kind == cnp.NPY_{{npy}}:
+        return _mode[{{'object' if name == 'object' else name + '_t'}}](
+            values, dropna, mask
+        )
+    {{endfor}}
+    raise TypeError(values.dtype)

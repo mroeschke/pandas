@@ -30,6 +30,7 @@ from pandas._libs.hashtable cimport (
 )
 from pandas._libs.khash cimport *
 from pandas._libs.missing cimport checknull
+from pandas._libs.util cimport dispatch_type_num
 
 
 def _set_khash_alloc_fail_countdown(int countdown) -> int:
