@@ -181,6 +181,11 @@ class WrappedCythonOp:
 
     _cython_arity = {"ohlc": 4}  # OHLC
 
+    # libgroupby functions that have an object-dtype implementation
+    _OBJECT_FUNCTIONS = frozenset(
+        ["group_sum", "group_nth", "group_last", "group_rank"]
+    )
+
     # Note: we make this a classmethod and pass kind+how so that caching
     #  works at the class level and not the instance level
     @classmethod
@@ -207,18 +212,16 @@ class WrappedCythonOp:
             return f
         elif dtype == np.dtype(object):
             if how in ["median", "cumprod"]:
-                # no fused types -> no __signatures__
                 raise NotImplementedError(
                     f"function is not implemented for this dtype: "
                     f"[how->{how},dtype->{dtype_str}]"
                 )
             elif how in ["std", "sem", "idxmin", "idxmax"]:
-                # We have a partial object that does not have __signatures__
                 return f
             elif how in ["skew", "kurt"]:
                 # _get_cython_vals will convert to float64
                 pass
-            elif "object" not in f.__signatures__:
+            elif ftype not in cls._OBJECT_FUNCTIONS:
                 # raise NotImplementedError here rather than TypeError later
                 raise NotImplementedError(
                     f"function is not implemented for this dtype: "

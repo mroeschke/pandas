@@ -352,7 +352,7 @@ def group_any_all(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_sum(
+cdef _group_sum(
     sum_t[:, ::1] out,
     int64_t[::1] counts,
     ndarray[sum_t, ndim=2] values,
@@ -363,7 +363,7 @@ def group_sum(
     bint is_datetimelike=False,
     object initial=0,
     bint skipna=True,
-) -> None:
+):
     """
     Only aggregates on axis=0 using Kahan summation
     """
@@ -524,7 +524,7 @@ def group_sum(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_prod(
+cdef _group_prod(
     int64float_t[:, ::1] out,
     int64_t[::1] counts,
     ndarray[int64float_t, ndim=2] values,
@@ -533,7 +533,7 @@ def group_prod(
     uint8_t[:, ::1] result_mask=None,
     Py_ssize_t min_count=0,
     bint skipna=True,
-) -> None:
+):
     """
     Only aggregates on axis=0
     """
@@ -596,7 +596,7 @@ def group_prod(
 @cython.wraparound(False)
 @cython.boundscheck(False)
 @cython.cdivision(True)
-def group_var(
+cdef _group_var(
     floating[:, ::1] out,
     int64_t[::1] counts,
     ndarray[floating, ndim=2] values,
@@ -608,7 +608,7 @@ def group_var(
     bint is_datetimelike=False,
     str name="var",
     bint skipna=True,
-) -> None:
+):
     cdef:
         Py_ssize_t i, j, N, K, lab, ncounts = len(counts)
         float64_t val
@@ -840,7 +840,7 @@ def group_kurt(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_mean(
+cdef _group_mean(
     mean_t[:, ::1] out,
     int64_t[::1] counts,
     ndarray[mean_t, ndim=2] values,
@@ -850,7 +850,7 @@ def group_mean(
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
-) -> None:
+):
     """
     Compute the mean per label given a label assignment for each value.
     NaN values are ignored.
@@ -985,7 +985,7 @@ def group_mean(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_ohlc(
+cdef _group_ohlc(
     int64float_t[:, ::1] out,
     int64_t[::1] counts,
     ndarray[int64float_t, ndim=2] values,
@@ -993,7 +993,7 @@ def group_ohlc(
     Py_ssize_t min_count=-1,
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
-) -> None:
+):
     """
     Only aggregates on axis=0
     """
@@ -1072,3 +1072,180 @@ group_first_last_indexer = _select.group_first_last_indexer
 group_idxmin_idxmax = _select.group_idxmin_idxmax
 group_max = _select.group_max
 group_min = _select.group_min
+
+
+def group_sum(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    const uint8_t[:, :] mask,
+    uint8_t[:, ::1] result_mask=None,
+    Py_ssize_t min_count=0,
+    bint is_datetimelike=False,
+    object initial=0,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_FLOAT64:
+        _group_sum[float64_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            initial, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_sum[float32_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            initial, skipna,
+        )
+    elif kind == cnp.NPY_COMPLEX64:
+        _group_sum[complex64_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            initial, skipna,
+        )
+    elif kind == cnp.NPY_COMPLEX128:
+        _group_sum[complex128_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            initial, skipna,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_sum[int64_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            initial, skipna,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_sum[uint64_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            initial, skipna,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        _group_sum[object](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            initial, skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_prod(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    const uint8_t[:, :] mask,
+    uint8_t[:, ::1] result_mask=None,
+    Py_ssize_t min_count=0,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT64:
+        _group_prod[int64_t](
+            out, counts, values, labels, mask, result_mask, min_count, skipna,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_prod[uint64_t](
+            out, counts, values, labels, mask, result_mask, min_count, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_prod[float32_t](
+            out, counts, values, labels, mask, result_mask, min_count, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_prod[float64_t](
+            out, counts, values, labels, mask, result_mask, min_count, skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_var(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    Py_ssize_t min_count=-1,
+    int64_t ddof=1,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+    bint is_datetimelike=False,
+    str name="var",
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_FLOAT32:
+        _group_var[float32_t](
+            out, counts, values, labels, min_count, ddof, mask, result_mask,
+            is_datetimelike, name, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_var[float64_t](
+            out, counts, values, labels, min_count, ddof, mask, result_mask,
+            is_datetimelike, name, skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_mean(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    Py_ssize_t min_count=-1,
+    bint is_datetimelike=False,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_FLOAT64:
+        _group_mean[float64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_mean[float32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_COMPLEX64:
+        _group_mean[complex64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_COMPLEX128:
+        _group_mean[complex128_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_ohlc(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    Py_ssize_t min_count=-1,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT64:
+        _group_ohlc[int64_t](
+            out, counts, values, labels, min_count, mask, result_mask,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_ohlc[uint64_t](
+            out, counts, values, labels, min_count, mask, result_mask,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_ohlc[float32_t](
+            out, counts, values, labels, min_count, mask, result_mask,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_ohlc[float64_t](
+            out, counts, values, labels, min_count, mask, result_mask,
+        )
+    else:
+        raise TypeError("No matching signature found")

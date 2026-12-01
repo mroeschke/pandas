@@ -18,10 +18,15 @@ from numpy cimport (
     complex128_t,
     float32_t,
     float64_t,
+    int8_t,
+    int16_t,
+    int32_t,
     int64_t,
     intp_t,
     ndarray,
     uint8_t,
+    uint16_t,
+    uint32_t,
     uint64_t,
 )
 
@@ -61,7 +66,7 @@ include "groupby_common.pxi"
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def group_cumprod(
+cdef _group_cumprod(
     int64float_t[:, ::1] out,
     ndarray[int64float_t, ndim=2] values,
     const intp_t[::1] labels,
@@ -70,7 +75,7 @@ def group_cumprod(
     bint skipna=True,
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
-) -> None:
+):
     """
     Cumulative product of columns of `values`, in row groups `labels`.
 
@@ -159,7 +164,7 @@ def group_cumprod(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def group_cumsum(
+cdef _group_cumsum(
     int64float_t[:, ::1] out,
     ndarray[int64float_t, ndim=2] values,
     const intp_t[::1] labels,
@@ -168,7 +173,7 @@ def group_cumsum(
     bint skipna=True,
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
-) -> None:
+):
     """
     Cumulative sum of columns of `values`, in row groups `labels`.
 
@@ -407,7 +412,7 @@ def group_fillna_indexer(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def group_quantile(
+cdef _group_quantile(
     float64_t[:, ::1] out,
     ndarray[numeric_t, ndim=1] values,
     const intp_t[::1] labels,
@@ -418,7 +423,7 @@ def group_quantile(
     str interpolation,
     uint8_t[:, ::1] result_mask,
     bint is_datetimelike,
-) -> None:
+):
     """
     Calculate the quantile per group.
 
@@ -465,12 +470,6 @@ def group_quantile(
     assert starts is not None
     assert ends is not None
     assert len(starts) == len(ends)
-
-    if any(not (0 <= q <= 1) for q in qs):
-        wrong = [x for x in qs if not (0 <= x <= 1)][0]
-        raise ValueError(
-            f"Each 'q' must be between 0 and 1. Got '{wrong}' instead"
-        )
 
     inter_methods = {
         "linear": INTERPOLATION_LINEAR,
@@ -575,7 +574,7 @@ def group_quantile(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def group_rank(
+cdef _group_rank(
     float64_t[:, ::1] out,
     ndarray[numeric_object_t, ndim=2] values,
     const intp_t[::1] labels,
@@ -586,7 +585,7 @@ def group_rank(
     bint pct=False,
     str na_option="keep",
     const uint8_t[:, :] mask=None,
-) -> None:
+):
     """
     Provides the rank of values within each group.
 
@@ -776,7 +775,7 @@ cdef group_cummin_max(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def group_cummin(
+cdef _group_cummin(
     numeric_t[:, ::1] out,
     ndarray[numeric_t, ndim=2] values,
     const intp_t[::1] labels,
@@ -785,7 +784,7 @@ def group_cummin(
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
-) -> None:
+):
     """See group_cummin_max.__doc__"""
     group_cummin_max(
         out=out,
@@ -802,7 +801,7 @@ def group_cummin(
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
-def group_cummax(
+cdef _group_cummax(
     numeric_t[:, ::1] out,
     ndarray[numeric_t, ndim=2] values,
     const intp_t[::1] labels,
@@ -811,7 +810,7 @@ def group_cummax(
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
-) -> None:
+):
     """See group_cummin_max.__doc__"""
     group_cummin_max(
         out=out,
@@ -824,3 +823,319 @@ def group_cummax(
         skipna=skipna,
         compute_max=True,
     )
+
+
+def group_cumprod(
+    ndarray out,
+    ndarray values,
+    const intp_t[::1] labels,
+    int ngroups,
+    bint is_datetimelike,
+    bint skipna=True,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT64:
+        _group_cumprod[int64_t](
+            out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_cumprod[uint64_t](
+            out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_cumprod[float32_t](
+            out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_cumprod[float64_t](
+            out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_cumsum(
+    ndarray out,
+    ndarray values,
+    const intp_t[::1] labels,
+    int ngroups,
+    bint is_datetimelike,
+    bint skipna=True,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT64:
+        _group_cumsum[int64_t](
+            out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_cumsum[uint64_t](
+            out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_cumsum[float32_t](
+            out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_cumsum[float64_t](
+            out, values, labels, ngroups, is_datetimelike, skipna, mask, result_mask,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_quantile(
+    float64_t[:, ::1] out,
+    ndarray values,
+    const intp_t[::1] labels,
+    const uint8_t[:] mask,
+    const float64_t[:] qs,
+    const int64_t[::1] starts,
+    const int64_t[::1] ends,
+    str interpolation,
+    uint8_t[:, ::1] result_mask,
+    bint is_datetimelike,
+) -> None:
+    if any(not (0 <= q <= 1) for q in qs):
+        wrong = [x for x in qs if not (0 <= x <= 1)][0]
+        raise ValueError(
+            f"Each 'q' must be between 0 and 1. Got '{wrong}' instead"
+        )
+    cdef int kind = _dispatch_kind(values)
+    if kind == cnp.NPY_INT8:
+        _group_quantile[int8_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_quantile[int16_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_quantile[int32_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_quantile[int64_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_quantile[uint8_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_quantile[uint16_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_quantile[uint32_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_quantile[uint64_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_quantile[float32_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_quantile[float64_t](
+            out, values, labels, mask, qs, starts, ends, interpolation, result_mask,
+            is_datetimelike,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_rank(
+    float64_t[:, ::1] out,
+    ndarray values,
+    const intp_t[::1] labels,
+    int ngroups,
+    bint is_datetimelike,
+    str ties_method="average",
+    bint ascending=True,
+    bint pct=False,
+    str na_option="keep",
+    const uint8_t[:, :] mask=None,
+) -> None:
+    cdef int kind = _dispatch_kind(values)
+    if kind == cnp.NPY_INT8:
+        _group_rank[int8_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_rank[int16_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_rank[int32_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_rank[int64_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_rank[uint8_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_rank[uint16_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_rank[uint32_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_rank[uint64_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_rank[float32_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_rank[float64_t](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        _group_rank[object](
+            out, values, labels, ngroups, is_datetimelike, ties_method, ascending, pct,
+            na_option, mask,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_cummin(
+    ndarray out,
+    ndarray values,
+    const intp_t[::1] labels,
+    int ngroups,
+    bint is_datetimelike,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT8:
+        _group_cummin[int8_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_cummin[int16_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_cummin[int32_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_cummin[int64_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_cummin[uint8_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_cummin[uint16_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_cummin[uint32_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_cummin[uint64_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_cummin[float32_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_cummin[float64_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_cummax(
+    ndarray out,
+    ndarray values,
+    const intp_t[::1] labels,
+    int ngroups,
+    bint is_datetimelike,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT8:
+        _group_cummax[int8_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_cummax[int16_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_cummax[int32_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_cummax[int64_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_cummax[uint8_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_cummax[uint16_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_cummax[uint32_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_cummax[uint64_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_cummax[float32_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_cummax[float64_t](
+            out, values, labels, ngroups, is_datetimelike, mask, result_mask, skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")

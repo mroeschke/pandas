@@ -14,10 +14,15 @@ from numpy cimport (
     complex128_t,
     float32_t,
     float64_t,
+    int8_t,
+    int16_t,
+    int32_t,
     int64_t,
     intp_t,
     ndarray,
     uint8_t,
+    uint16_t,
+    uint32_t,
     uint64_t,
 )
 
@@ -51,7 +56,7 @@ include "groupby_common.pxi"
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_last(
+cdef _group_last(
     numeric_object_t[:, ::1] out,
     int64_t[::1] counts,
     const numeric_object_t[:, :] values,
@@ -61,7 +66,7 @@ def group_last(
     Py_ssize_t min_count=-1,
     bint is_datetimelike=False,
     bint skipna=True,
-) -> None:
+):
     """
     Only aggregates on axis=0
     """
@@ -116,7 +121,7 @@ def group_last(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_nth(
+cdef _group_nth(
     numeric_object_t[:, ::1] out,
     int64_t[::1] counts,
     const numeric_object_t[:, :] values,
@@ -127,7 +132,7 @@ def group_nth(
     int64_t rank=1,
     bint is_datetimelike=False,
     bint skipna=True,
-) -> None:
+):
     """
     Only aggregates on axis=0
     """
@@ -367,7 +372,7 @@ cdef group_min_max(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_idxmin_idxmax(
+cdef _group_idxmin_idxmax(
     intp_t[:, ::1] out,
     int64_t[::1] counts,
     ndarray[numeric_object_t, ndim=2] values,
@@ -488,7 +493,7 @@ def group_idxmin_idxmax(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_max(
+cdef _group_max(
     numeric_t[:, ::1] out,
     int64_t[::1] counts,
     ndarray[numeric_t, ndim=2] values,
@@ -498,7 +503,7 @@ def group_max(
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
-) -> None:
+):
     """See group_min_max.__doc__"""
     group_min_max(
         out,
@@ -516,7 +521,7 @@ def group_max(
 
 @cython.wraparound(False)
 @cython.boundscheck(False)
-def group_min(
+cdef _group_min(
     numeric_t[:, ::1] out,
     int64_t[::1] counts,
     ndarray[numeric_t, ndim=2] values,
@@ -526,7 +531,7 @@ def group_min(
     const uint8_t[:, :] mask=None,
     uint8_t[:, ::1] result_mask=None,
     bint skipna=True,
-) -> None:
+):
     """See group_min_max.__doc__"""
     group_min_max(
         out,
@@ -540,3 +545,350 @@ def group_min(
         result_mask=result_mask,
         skipna=skipna,
     )
+
+
+def group_last(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    const uint8_t[:, :] mask,
+    uint8_t[:, ::1] result_mask=None,
+    Py_ssize_t min_count=-1,
+    bint is_datetimelike=False,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT8:
+        _group_last[int8_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_last[int16_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_last[int32_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_last[int64_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_last[uint8_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_last[uint16_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_last[uint32_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_last[uint64_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_last[float32_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_last[float64_t](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        _group_last[object](
+            out, counts, values, labels, mask, result_mask, min_count, is_datetimelike,
+            skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_nth(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    const uint8_t[:, :] mask,
+    uint8_t[:, ::1] result_mask=None,
+    int64_t min_count=-1,
+    int64_t rank=1,
+    bint is_datetimelike=False,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT8:
+        _group_nth[int8_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_nth[int16_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_nth[int32_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_nth[int64_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_nth[uint8_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_nth[uint16_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_nth[uint32_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_nth[uint64_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_nth[float32_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_nth[float64_t](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        _group_nth[object](
+            out, counts, values, labels, mask, result_mask, min_count, rank,
+            is_datetimelike, skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_idxmin_idxmax(
+    intp_t[:, ::1] out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    Py_ssize_t min_count=-1,
+    bint is_datetimelike=False,
+    const uint8_t[:, :] mask=None,
+    str name="idxmin",
+    bint skipna=True,
+    uint8_t[:, ::1] result_mask=None,
+):
+    cdef int kind = _dispatch_kind(values)
+    if kind == cnp.NPY_INT8:
+        _group_idxmin_idxmax[int8_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_idxmin_idxmax[int16_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_idxmin_idxmax[int32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_idxmin_idxmax[int64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_idxmin_idxmax[uint8_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_idxmin_idxmax[uint16_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_idxmin_idxmax[uint32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_idxmin_idxmax[uint64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_idxmin_idxmax[float32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_idxmin_idxmax[float64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    elif kind == cnp.NPY_OBJECT:
+        _group_idxmin_idxmax[object](
+            out, counts, values, labels, min_count, is_datetimelike, mask, name, skipna,
+            result_mask,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_max(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    Py_ssize_t min_count=-1,
+    bint is_datetimelike=False,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT8:
+        _group_max[int8_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_max[int16_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_max[int32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_max[int64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_max[uint8_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_max[uint16_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_max[uint32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_max[uint64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_max[float32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_max[float64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
+
+
+def group_min(
+    ndarray out,
+    int64_t[::1] counts,
+    ndarray values,
+    const intp_t[::1] labels,
+    Py_ssize_t min_count=-1,
+    bint is_datetimelike=False,
+    const uint8_t[:, :] mask=None,
+    uint8_t[:, ::1] result_mask=None,
+    bint skipna=True,
+) -> None:
+    cdef int kind = _dispatch_kind(out)
+    if kind == cnp.NPY_INT8:
+        _group_min[int8_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT16:
+        _group_min[int16_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT32:
+        _group_min[int32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_INT64:
+        _group_min[int64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT8:
+        _group_min[uint8_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT16:
+        _group_min[uint16_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT32:
+        _group_min[uint32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_UINT64:
+        _group_min[uint64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_FLOAT32:
+        _group_min[float32_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    elif kind == cnp.NPY_FLOAT64:
+        _group_min[float64_t](
+            out, counts, values, labels, min_count, is_datetimelike, mask, result_mask,
+            skipna,
+        )
+    else:
+        raise TypeError("No matching signature found")
