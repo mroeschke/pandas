@@ -222,10 +222,6 @@ cdef struct Int8VectorData:
     int8_t *data
     Py_ssize_t size, capacity
 
-cdef struct StringVectorData:
-    char **data
-    Py_ssize_t size, capacity
-
 cdef class Vector:
     cdef bint external_view_exists
 
@@ -336,14 +332,6 @@ cdef class Int8Vector(Vector):
     cpdef ndarray to_array(self)
     cdef void append(self, int8_t x) noexcept
     cdef extend(self, const int8_t[:] x)
-
-cdef class StringVector(Vector):
-    cdef StringVectorData data
-
-    cdef resize(self, Py_ssize_t new_size)
-    cpdef ndarray[object, ndim=1] to_array(self)
-    cdef void append(self, char *x) noexcept
-    cdef extend(self, ndarray[object] x)
 
 cdef class ObjectVector(Vector):
     cdef PyObject **data
