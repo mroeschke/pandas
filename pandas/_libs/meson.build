@@ -73,6 +73,11 @@ libs_sources = {
     'algos_take': {'sources': ['algos_take.pyx', pxi['algos_take_helper']]},
     'arrays': {'sources': ['arrays.pyx']},
     'groupby': {'sources': ['groupby.pyx'], 'deps': [m_dep]},
+    'groupby_cumulative': {
+        'sources': ['groupby_cumulative.pyx'],
+        'deps': [m_dep],
+    },
+    'groupby_select': {'sources': ['groupby_select.pyx'], 'deps': [m_dep]},
     'hashing': {'sources': ['hashing.pyx']},
     'hashtable': {
         'sources': ['hashtable.pyx', pxi['hashtable_class_helper']],
