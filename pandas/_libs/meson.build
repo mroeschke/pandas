@@ -67,13 +67,10 @@ libs_sources = {
     # Dict of extension name -> dict of {sources, include_dirs, and deps}
     # numpy include dir is implicitly included
     'algos': {
-        'sources': [
-            'algos.pyx',
-            pxi['algos_common_helper'],
-            pxi['algos_take_helper'],
-        ],
+        'sources': ['algos.pyx', pxi['algos_common_helper']],
         'deps': [_khash_primitive_helper_dep, m_dep, moments_simd_dep],
     },
+    'algos_take': {'sources': ['algos_take.pyx', pxi['algos_take_helper']]},
     'arrays': {'sources': ['arrays.pyx']},
     'groupby': {'sources': ['groupby.pyx'], 'deps': [m_dep]},
     'hashing': {'sources': ['hashing.pyx']},
@@ -173,6 +170,7 @@ endforeach
 sources_to_install = [
     '__init__.py',
     'algos.pyi',
+    'algos_take.pyi',
     'arrays.pyi',
     'byteswap.pyi',
     'groupby.pyi',

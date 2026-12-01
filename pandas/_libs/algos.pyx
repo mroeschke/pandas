@@ -2244,7 +2244,8 @@ def nancorr_kendall(const float64_t[:, :] mat, Py_ssize_t minp=1):
 
 # generated from template
 include "algos_common_helper.pxi"
-include "algos_take_helper.pxi"
+
+from pandas._libs.algos_take import *
 
 
 def _set_khash_alloc_fail_countdown(int countdown) -> int:

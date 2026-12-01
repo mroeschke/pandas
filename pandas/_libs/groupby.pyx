@@ -44,6 +44,8 @@ from pandas._libs.algos cimport (
 from pandas._libs.algos import (
     groupsort_indexer,
     rank_1d,
+)
+from pandas._libs.algos_take import (
     take_2d_axis1_bool_bool,
     take_2d_axis1_float64_float64,
 )
