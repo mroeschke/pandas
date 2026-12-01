@@ -1,3 +1,4 @@
+# cython: auto_pickle=False
 from collections import abc
 from decimal import Decimal
 from enum import Enum

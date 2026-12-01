@@ -1,3 +1,4 @@
+# cython: auto_pickle=False
 cimport cython
 
 import numpy as np
