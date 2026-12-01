@@ -1,3 +1,4 @@
+# cython: auto_pickle=False
 cimport cython
 from cpython.sequence cimport PySequence_GetItem
 
