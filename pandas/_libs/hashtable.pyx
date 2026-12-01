@@ -1,3 +1,4 @@
+# cython: auto_pickle=False
 cimport cython
 from cpython.ref cimport (
     Py_DECREF,
