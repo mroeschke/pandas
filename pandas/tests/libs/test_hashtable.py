@@ -17,6 +17,7 @@ import pytest
 from pandas._libs import (
     algos as libalgos,
     hashtable as ht,
+    hashtable_func as ht_func,
     join as libjoin,
     parsers as libparsers,
 )
@@ -1378,33 +1379,33 @@ _KHASH_ALLOC_CASES = {
         ht,
         lambda: _set_items(ht.PyObjectHashTable(), _OBJS),
     ),
-    "value_count-int64": (ht, lambda: ht.value_count(_INTS, False)),
+    "value_count-int64": (ht_func, lambda: ht.value_count(_INTS, False)),
     "value_count-int64-distinct": (
-        ht,
+        ht_func,
         lambda: ht.value_count(_DISTINCT_INTS, False),
     ),
-    "value_count-object": (ht, lambda: ht.value_count(_OBJS, False)),
+    "value_count-object": (ht_func, lambda: ht.value_count(_OBJS, False)),
     "duplicated-int64": (
-        ht,
+        ht_func,
         lambda: ht.duplicated(np.tile(_many_ints(), 2), keep="first"),
     ),
     "duplicated-int64-keep_false": (
-        ht,
+        ht_func,
         lambda: ht.duplicated(np.tile(_many_ints(), 2), keep=False),
     ),
     "duplicated-object": (
-        ht,
+        ht_func,
         lambda: ht.duplicated(np.tile(_many_ints().astype(object), 2), keep="first"),
     ),
-    "ismember-int64": (ht, lambda: ht.ismember(_DISTINCT_INTS, _DISTINCT_INTS)),
+    "ismember-int64": (ht_func, lambda: ht.ismember(_DISTINCT_INTS, _DISTINCT_INTS)),
     "ismember-object": (
-        ht,
+        ht_func,
         lambda: ht.ismember(
             _DISTINCT_INTS.astype(object), _DISTINCT_INTS.astype(object)
         ),
     ),
     "get_indexer_non_unique": (
-        ht,
+        ht_func,
         lambda: ht.get_indexer_non_unique(
             np.tile(_many_ints(), 2), np.tile(_many_ints(), 2), False
         ),

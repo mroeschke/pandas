@@ -18,7 +18,6 @@ from numpy cimport ndarray
 cnp.import_array()
 
 
-from pandas._libs.dtypes cimport numeric_object_t
 from pandas._libs.khash cimport (
     KHASH_TRACE_DOMAIN,
     are_equivalent_float32_t,
@@ -61,8 +60,14 @@ SIZE_HINT_LIMIT = (1 << 20) + 7
 cdef Py_ssize_t _INIT_VEC_CAP = 128
 
 include "hashtable_class_helper.pxi"
-include "hashtable_func_helper.pxi"
 
+from pandas._libs import hashtable_func as _func
+
+duplicated = _func.duplicated
+get_indexer_non_unique = _func.get_indexer_non_unique
+ismember = _func.ismember
+mode = _func.mode
+value_count = _func.value_count
 
 # map derived hash-map types onto basic hash-map types:
 if np.dtype(np.intp) == np.dtype(np.int64):

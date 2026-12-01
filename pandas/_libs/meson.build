@@ -78,11 +78,11 @@ libs_sources = {
     'groupby': {'sources': ['groupby.pyx'], 'deps': [m_dep]},
     'hashing': {'sources': ['hashing.pyx']},
     'hashtable': {
-        'sources': [
-            'hashtable.pyx',
-            pxi['hashtable_class_helper'],
-            pxi['hashtable_func_helper'],
-        ],
+        'sources': ['hashtable.pyx', pxi['hashtable_class_helper']],
+        'deps': _khash_primitive_helper_dep,
+    },
+    'hashtable_func': {
+        'sources': ['hashtable_func.pyx', pxi['hashtable_func_helper']],
         'deps': _khash_primitive_helper_dep,
     },
     'index': {
@@ -178,6 +178,7 @@ sources_to_install = [
     'groupby.pyi',
     'hashing.pyi',
     'hashtable.pyi',
+    'hashtable_func.pyi',
     'index.pyi',
     'indexing.pyi',
     'internals.pyi',

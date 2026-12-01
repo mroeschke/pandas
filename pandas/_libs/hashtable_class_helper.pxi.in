@@ -131,15 +131,6 @@ dtypes = [('Complex128', 'complex128', 'khcomplex128_t'),
 {{for name, dtype, c_type in dtypes}}
 
 
-{{if dtype != 'int64'}}
-# Int64VectorData is defined in the .pxd file because it is needed (indirectly)
-#  by IntervalTree
-
-ctypedef struct {{name}}VectorData:
-    {{c_type}} *data
-    Py_ssize_t size, capacity
-
-{{endif}}
 
 
 @cython.wraparound(False)
@@ -205,14 +196,6 @@ dtypes = [('Complex128', 'complex128', 'khcomplex128_t'),
 
 cdef class {{name}}Vector(Vector):
 
-    # For int64 we have to put this declaration in the .pxd file;
-    # Int64Vector is the only one we need exposed for other cython files.
-    {{if dtype != 'int64'}}
-    cdef:
-        {{name}}VectorData data
-        ndarray ao
-    {{endif}}
-
     def __cinit__(self):
         self.data.size = 0
         self.data.capacity = _INIT_VEC_CAP
@@ -265,9 +248,6 @@ cdef class {{name}}Vector(Vector):
 {{endfor}}
 
 cdef class StringVector(Vector):
-
-    cdef:
-        StringVectorData data
 
     def __cinit__(self):
         self.data.size = 0
@@ -324,11 +304,6 @@ cdef class StringVector(Vector):
 
 
 cdef class ObjectVector(Vector):
-
-    cdef:
-        PyObject **data
-        Py_ssize_t size, capacity
-        ndarray ao
 
     def __cinit__(self):
         self.size = 0
@@ -1656,3 +1631,56 @@ cdef class PyObjectHashTable(HashTable):
                                  na_sentinel=na_sentinel, na_value=na_value,
                                  ignore_na=True, return_inverse=True)
         return labels
+
+
+{{py:
+
+# name, dtype, ttype, c_type
+dtypes = [('Int64', 'int64', 'int64', 'int64_t'),
+          ('Int32', 'int32', 'int32', 'int32_t'), ]
+
+}}
+
+{{for name, dtype, ttype, c_type in dtypes}}
+
+
+@cython.wraparound(False)
+@cython.boundscheck(False)
+def _unique_label_indices_{{dtype}}(const {{c_type}}[:] labels) -> ndarray:
+    """
+    Indices of the first occurrences of the unique labels
+    *excluding* -1. equivalent to:
+        np.unique(labels, return_index=True)[1]
+    """
+    cdef:
+        int ret = 0
+        Py_ssize_t i, n = len(labels)
+        kh_{{ttype}}_t *table = kh_init_{{ttype}}()
+        {{name}}Vector idx = {{name}}Vector()
+        ndarray[{{c_type}}, ndim=1] arr
+        {{name}}VectorData *ud = &idx.data
+
+    if kh_resize_{{ttype}}(table, min(kh_needed_n_buckets(n), SIZE_HINT_LIMIT)) < 0:
+        kh_destroy_{{ttype}}(table)
+        raise MemoryError()
+
+    with nogil:
+        for i in range(n):
+            kh_put_{{ttype}}(table, labels[i], &ret)
+            if ret < 0:
+                kh_destroy_{{ttype}}(table)
+                raise MemoryError()
+            if ret != 0:
+                if needs_resize(ud.size, ud.capacity):
+                    with gil:
+                        idx.resize(idx.data.capacity * 4)
+                append_data_{{ttype}}(ud, i)
+
+    kh_destroy_{{ttype}}(table)
+
+    arr = idx.to_array()
+    arr = arr[np.asarray(labels)[arr].argsort()]
+
+    return arr[1:] if arr.size != 0 and labels[arr[0]] == -1 else arr
+
+{{endfor}}
