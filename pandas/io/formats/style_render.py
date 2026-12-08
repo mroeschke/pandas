@@ -948,27 +948,8 @@ class StylerRenderer:
             for r, row in enumerate(d["head"])
         ]
 
-        def _concatenated_visible_rows(obj, n, row_indices):
-            """
-            Extract all visible row indices recursively from concatenated stylers.
-            """
-            row_indices.extend(
-                [r + n for r in range(len(obj.index)) if r not in obj.hidden_rows]
-            )
-            n += len(obj.index)
-            for concatenated in obj.concatenated:
-                n = _concatenated_visible_rows(concatenated, n, row_indices)
-            return n
-
-        def concatenated_visible_rows(obj):
-            row_indices: list[int] = []
-            _concatenated_visible_rows(obj, 0, row_indices)
-            # TODO try to consolidate the concat visible rows
-            # methods to a single function / recursion for simplicity
-            return row_indices
-
         body = []
-        for r, row in zip(concatenated_visible_rows(self), d["body"], strict=True):
+        for r, row in zip(_concatenated_visible_rows(self), d["body"], strict=True):
             # note: cannot enumerate d["body"] because rows were dropped if hidden
             # during _translate_body so must zip to acquire the true r-index associated
             # with the ctx obj which contains the cell styles.
@@ -1794,6 +1775,27 @@ class StylerRenderer:
             display_funcs_[lvl] = format_func
 
         return self
+
+
+def _concatenated_visible_rows_from(obj, n, row_indices):
+    """
+    Extract all visible row indices recursively from concatenated stylers.
+    """
+    row_indices.extend(
+        [r + n for r in range(len(obj.index)) if r not in obj.hidden_rows]
+    )
+    n += len(obj.index)
+    for concatenated in obj.concatenated:
+        n = _concatenated_visible_rows_from(concatenated, n, row_indices)
+    return n
+
+
+def _concatenated_visible_rows(obj):
+    row_indices: list[int] = []
+    _concatenated_visible_rows_from(obj, 0, row_indices)
+    # TODO try to consolidate the concat visible rows
+    # methods to a single function / recursion for simplicity
+    return row_indices
 
 
 def _element(
