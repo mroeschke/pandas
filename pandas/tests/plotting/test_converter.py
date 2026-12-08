@@ -4,6 +4,7 @@ from datetime import (
 )
 import subprocess
 import sys
+import types
 
 import numpy as np
 import pytest
@@ -270,12 +271,7 @@ class TestPeriodConverter:
 
     @pytest.fixture
     def axis(self):
-        class Axis:
-            pass
-
-        axis = Axis()
-        axis.freq = "D"
-        return axis
+        return types.SimpleNamespace(freq="D")
 
     def test_convert_accepts_unicode(self, pc, axis):
         r1 = pc.convert("2012-1-1", None, axis)

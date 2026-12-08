@@ -34,6 +34,14 @@ def _permute(obj):
     return obj.take(np.random.default_rng(2).permutation(len(obj)))
 
 
+class _MySeries(pd.Series):
+    _metadata = ["x"]
+
+    @property
+    def _constructor(self):
+        return _MySeries
+
+
 class TestSeriesFlexArithmetic:
     @pytest.mark.parametrize(
         "ts",
@@ -77,16 +85,9 @@ class TestSeriesFlexArithmetic:
 
     def test_flex_method_subclass_metadata_preservation(self, all_arithmetic_operators):
         # GH 13208
-        class MySeries(pd.Series):
-            _metadata = ["x"]
-
-            @property
-            def _constructor(self):
-                return MySeries
-
         opname = all_arithmetic_operators
         op = getattr(pd.Series, opname)
-        m = MySeries([1, 2, 3], name="test")
+        m = _MySeries([1, 2, 3], name="test")
         m.x = 42
         result = op(m, 1)
         assert result.x == 42
