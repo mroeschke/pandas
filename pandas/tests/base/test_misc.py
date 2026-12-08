@@ -75,6 +75,16 @@ def test_ndarray_compat_properties(index_or_series_obj):
     assert pd.Series([1]).item() == 1
 
 
+def _is_object_dtype(obj):
+    if isinstance(obj, pd.MultiIndex):
+        return any(_is_object_dtype(level) for level in obj.levels)
+    elif isinstance(obj.dtype, pd.CategoricalDtype):
+        return _is_object_dtype(obj.dtype.categories)
+    elif isinstance(obj.dtype, pd.StringDtype):
+        return obj.dtype.storage == "python"
+    return is_object_dtype(obj)
+
+
 @pytest.mark.skipif(PYPY, reason="not relevant for PyPy")
 def test_memory_usage(index_or_series_memory_obj):
     obj = index_or_series_memory_obj
@@ -88,15 +98,6 @@ def test_memory_usage(index_or_series_memory_obj):
 
     res = obj.memory_usage()
     res_deep = obj.memory_usage(deep=True)
-
-    def _is_object_dtype(obj):
-        if isinstance(obj, pd.MultiIndex):
-            return any(_is_object_dtype(level) for level in obj.levels)
-        elif isinstance(obj.dtype, pd.CategoricalDtype):
-            return _is_object_dtype(obj.dtype.categories)
-        elif isinstance(obj.dtype, pd.StringDtype):
-            return obj.dtype.storage == "python"
-        return is_object_dtype(obj)
 
     has_objects = _is_object_dtype(obj) or (is_ser and _is_object_dtype(obj.index))
 
