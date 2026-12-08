@@ -35,6 +35,20 @@ if TYPE_CHECKING:
 _escaped_unicode_char = re.compile(r"(?<!\\)(?:\\\\)*\\(?:[uU]|N{)")
 
 
+def _walk_regex_tokens(tokens, _parser, repeats):
+    for op_code, argument in tokens:
+        yield op_code, argument
+        if op_code == _parser.SUBPATTERN:
+            yield from _walk_regex_tokens(argument[3], _parser, repeats)
+        elif op_code == _parser.BRANCH:
+            for branch in argument[1]:
+                yield from _walk_regex_tokens(branch, _parser, repeats)
+        elif op_code in repeats:
+            yield from _walk_regex_tokens(argument[2], _parser, repeats)
+        elif op_code in (_parser.ATOMIC_GROUP, _parser.IN):
+            yield from _walk_regex_tokens(argument, _parser, repeats)
+
+
 class ArrowStringArrayMixin:
     _pa_array: pa.ChunkedArray
 
@@ -89,26 +103,13 @@ class ArrowStringArrayMixin:
         _parser = ArrowStringArrayMixin._re_parser()
         repeats = {_parser.MAX_REPEAT, _parser.MIN_REPEAT, _parser.POSSESSIVE_REPEAT}
 
-        def walk(tokens):
-            for op_code, argument in tokens:
-                yield op_code, argument
-                if op_code == _parser.SUBPATTERN:
-                    yield from walk(argument[3])
-                elif op_code == _parser.BRANCH:
-                    for branch in argument[1]:
-                        yield from walk(branch)
-                elif op_code in repeats:
-                    yield from walk(argument[2])
-                elif op_code in (_parser.ATOMIC_GROUP, _parser.IN):
-                    yield from walk(argument)
-
         try:
             tokens = _parser.parse(pat)
         except re.error:
             # Pattern not valid for Python's re (e.g. RE2 syntax like \x{...} or \p)
             # Let the pyarrow backend handle it.
             return []
-        return list(walk(tokens))
+        return list(_walk_regex_tokens(tokens, _parser, repeats))
 
     def _needs_python_regex(self, pat: str | re.Pattern[str]) -> bool:
         """
