@@ -6678,28 +6678,29 @@ def _or_of_ands_columns(condition) -> set[str]:
     ``C`` of ``(A & B) | C``) does not trigger it.
     """
     cols: set[str] = set()
-
-    def collect(node) -> None:
-        """Add every column name referenced under ``node``."""
-        if not isinstance(node, JointConditionBinOp):
-            # leaf comparison: lhs.value is the column name
-            cols.add(node.lhs.value)
-            return
-        collect(node.lhs)
-        collect(node.rhs)
-
-    def visit(node) -> None:
-        if not isinstance(node, JointConditionBinOp):
-            return
-        if node.op == "|":
-            for operand in (node.lhs, node.rhs):
-                if isinstance(operand, JointConditionBinOp) and operand.op == "&":
-                    collect(operand)
-        visit(node.lhs)
-        visit(node.rhs)
-
-    visit(condition)
+    _visit_or_of_ands(condition, cols)
     return cols
+
+
+def _collect_condition_columns(node, cols: set[str]) -> None:
+    """Add every column name referenced under ``node``."""
+    if not isinstance(node, JointConditionBinOp):
+        # leaf comparison: lhs.value is the column name
+        cols.add(node.lhs.value)
+        return
+    _collect_condition_columns(node.lhs, cols)
+    _collect_condition_columns(node.rhs, cols)
+
+
+def _visit_or_of_ands(node, cols: set[str]) -> None:
+    if not isinstance(node, JointConditionBinOp):
+        return
+    if node.op == "|":
+        for operand in (node.lhs, node.rhs):
+            if isinstance(operand, JointConditionBinOp) and operand.op == "&":
+                _collect_condition_columns(operand, cols)
+    _visit_or_of_ands(node.lhs, cols)
+    _visit_or_of_ands(node.rhs, cols)
 
 
 class Selection:
