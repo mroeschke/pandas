@@ -86,6 +86,7 @@ def test_nonexistent_path(all_parsers):
     with pytest.raises(FileNotFoundError, match=msg) as e:
         parser.read_csv(path)
     assert path == e.value.filename
+    del e
 
 
 @td.skip_if_windows  # os.chmod does not work in windows
@@ -108,6 +109,7 @@ def test_no_permission(all_parsers, temp_file):
     with pytest.raises(PermissionError, match=msg) as e:
         parser.read_csv(path)
     assert str(path.resolve()) == e.value.filename
+    del e
 
 
 @pytest.mark.parametrize(

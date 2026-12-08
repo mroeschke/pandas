@@ -286,3 +286,4 @@ class TestSparseGroupby:
         with pytest.raises(TypeError) as dense_err:
             getattr(dense_ser.groupby(keys), op)()
         assert str(sparse_err.value) == str(dense_err.value)
+        del sparse_err, dense_err
