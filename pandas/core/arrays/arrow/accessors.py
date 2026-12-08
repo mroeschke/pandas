@@ -260,6 +260,41 @@ class ListAccessor(ArrowAccessor):
         )
 
 
+def _get_struct_field_name(
+    level_name_or_index: list[str]
+    | list[bytes]
+    | list[int]
+    | pc.Expression
+    | bytes
+    | str
+    | int,
+    data: pa.ChunkedArray,
+):
+    if isinstance(level_name_or_index, int):
+        name = data.type.field(level_name_or_index).name
+    elif isinstance(level_name_or_index, (str, bytes)):
+        name = level_name_or_index
+    elif isinstance(level_name_or_index, pc.Expression):
+        name = str(level_name_or_index)
+    elif is_list_like(level_name_or_index):
+        # For nested input like [2, 1, 2]
+        # iteratively get the struct and field name. The last
+        # one is used for the name of the index.
+        remaining = cast("list[int | str | bytes]", list(reversed(level_name_or_index)))
+        selected = data
+        while remaining:
+            name_or_index = remaining.pop()
+            name = _get_struct_field_name(name_or_index, selected)
+            selected = selected.type.field(selected.type.get_field_index(name))
+            name = selected.name
+    else:
+        raise ValueError(
+            "name_or_index must be an int, str, bytes, "
+            "pyarrow.compute.Expression, or list of those"
+        )
+    return name
+
+
 class StructAccessor(ArrowAccessor):
     """
     Accessor object for structured data properties of the Series values.
@@ -445,44 +480,8 @@ class StructAccessor(ArrowAccessor):
         """
         from pandas import Series
 
-        def get_name(
-            level_name_or_index: list[str]
-            | list[bytes]
-            | list[int]
-            | pc.Expression
-            | bytes
-            | str
-            | int,
-            data: pa.ChunkedArray,
-        ):
-            if isinstance(level_name_or_index, int):
-                name = data.type.field(level_name_or_index).name
-            elif isinstance(level_name_or_index, (str, bytes)):
-                name = level_name_or_index
-            elif isinstance(level_name_or_index, pc.Expression):
-                name = str(level_name_or_index)
-            elif is_list_like(level_name_or_index):
-                # For nested input like [2, 1, 2]
-                # iteratively get the struct and field name. The last
-                # one is used for the name of the index.
-                remaining = cast(
-                    "list[int | str | bytes]", list(reversed(level_name_or_index))
-                )
-                selected = data
-                while remaining:
-                    name_or_index = remaining.pop()
-                    name = get_name(name_or_index, selected)
-                    selected = selected.type.field(selected.type.get_field_index(name))
-                    name = selected.name
-            else:
-                raise ValueError(
-                    "name_or_index must be an int, str, bytes, "
-                    "pyarrow.compute.Expression, or list of those"
-                )
-            return name
-
         pa_arr = self._data.array._pa_array
-        name = get_name(name_or_index, pa_arr)
+        name = _get_struct_field_name(name_or_index, pa_arr)
         field_arr = pc.struct_field(pa_arr, name_or_index)
 
         return Series(
