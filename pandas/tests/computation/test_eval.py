@@ -2135,6 +2135,18 @@ def test_subscript_op_valued(engine, parser):
     assert pd.eval("arr[offset + 1]", engine=engine, parser=parser) == arr[3]
 
 
+@pytest.mark.parametrize("name", ["self", "sl", "env"])
+def test_subscript_resolves_local_named_like_internal_variable(name, engine, parser):
+    df = pd.DataFrame({"a": [10, 20]})
+    result = pd.eval(
+        f"df[df.a > {name}]",
+        local_dict={"df": df, name: 15},
+        engine=engine,
+        parser=parser,
+    )
+    tm.assert_frame_equal(result, pd.DataFrame({"a": [20]}, index=[1]))
+
+
 @skip_if_no_numexpr
 def test_subscript_op_key_uses_engine():
     # GH#49905 an Op key is evaluated by the engine, so it matches the same

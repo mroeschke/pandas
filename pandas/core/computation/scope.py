@@ -292,7 +292,7 @@ class Scope:
         variables = itertools.product(scopes, stack)
         for scope, (frame, _, _, _, _, _) in variables:
             d = getattr(frame, f"f_{scope}")
-            self.scope = DeepChainMap(self.scope.new_child(d))
+            self.scope = DeepChainMap(self.scope.new_child(dict(d)))
 
     def _update(self, level: int) -> None:
         """
@@ -310,7 +310,7 @@ class Scope:
         stack = inspect.stack()
 
         try:
-            self._get_vars(stack[:sl], scopes=["locals"])
+            self._get_vars(stack[2:sl], scopes=["locals"])
         finally:
             del stack[:], stack
 
