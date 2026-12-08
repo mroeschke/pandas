@@ -710,7 +710,9 @@ def json_normalize(
                     if level == meta_level:
                         seen_meta[key] = _pull_field(obj, val[level:])
 
-                _recursive_extract(obj[path[0]], path[1:], seen_meta, level=level + 1)
+                _recursive_extract(  # noqa: F821
+                    obj[path[0]], path[1:], seen_meta, level=level + 1
+                )
         else:
             for obj in data:
                 recs = _pull_records(obj, path[0])
@@ -733,7 +735,10 @@ def json_normalize(
                     meta_vals[key].append(meta_val)
                 records.extend(recs)
 
-    _recursive_extract(data, record_path, {}, level=0)
+    try:
+        _recursive_extract(data, record_path, {}, level=0)
+    finally:
+        del _recursive_extract
 
     result = _records_to_frame(records, None, dtype, record_prefix)
 
