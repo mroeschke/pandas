@@ -113,6 +113,17 @@ class CssExcelCell(ExcelCell):
         super().__init__(row=row, col=col, val=val, style=style, **kwargs)
 
 
+def _remove_none(d: dict[str, str | None]) -> None:
+    """Remove key where value is None, through nested dicts"""
+    for k, v in list(d.items()):
+        if v is None:
+            del d[k]
+        elif isinstance(v, dict):
+            _remove_none(v)
+            if not v:
+                del d[k]
+
+
 class CSSToExcelConverter:
     """
     A callable for converting CSS declarations to ExcelWriter styles
@@ -245,17 +256,7 @@ class CSSToExcelConverter:
 
         # TODO: handle cell width and height: needs support in pandas.io.excel
 
-        def remove_none(d: dict[str, str | None]) -> None:
-            """Remove key where value is None, through nested dicts"""
-            for k, v in list(d.items()):
-                if v is None:
-                    del d[k]
-                elif isinstance(v, dict):
-                    remove_none(v)
-                    if not v:
-                        del d[k]
-
-        remove_none(out)
+        _remove_none(out)
         return out
 
     def build_alignment(self, props: Mapping[str, str]) -> dict[str, bool | str | None]:
