@@ -440,14 +440,14 @@ class TestPeriodIndex:
         try:
             pd.Period(str(val), freq="Y")
         except ValueError as err:
-            expected = err
+            expected_type, expected_msg = type(err), str(err)
         else:
             raise AssertionError(f"Period({val}) did not raise")
 
         arr = np.array([val], dtype=np.int64)
         depr_msg = "Passing integer data"
         with tm.assert_produces_warning(Pandas4Warning, match=depr_msg):
-            with pytest.raises(type(expected), match=re.escape(str(expected))):
+            with pytest.raises(expected_type, match=re.escape(expected_msg)):
                 pd.PeriodIndex(arr, freq="Y")
 
     @pytest.mark.filterwarnings(
